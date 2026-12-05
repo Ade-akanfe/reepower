@@ -8,11 +8,16 @@ import BuyRequestSummary from "./BuyRequestSummary";
 import BuyRequestSubmissionModal from "./BuyRequestSubmissionModal";
 import BuyRequestDeleteModal from "./BuyRequestDeleteModal";
 import { useCreateBuyRequest, useEditBuyRequest, useBuyRequest, useDeleteBuyRequest } from "@/hooks/use-buyers";
-import { CreateBuyRequestPayload } from "@/lib/api/buyers-api";
+import { CreateBuyRequestPayload, EditBuyRequestPayload } from "@/lib/api/buyers-api";
 import { toast } from "sonner";
 import LoadingDots from "../../shared/LoadingDots";
 
 import { useQueryClient } from "@tanstack/react-query";
+
+interface ExistingBuyRequestImage {
+  id?: number | string;
+  image_url: string;
+}
 
 export default function CreateBuyRequestForm() {
   const router = useRouter();
@@ -43,12 +48,34 @@ export default function CreateBuyRequestForm() {
     priceMax: "",
     location: "",
     description: "",
-    image: null as File | null,
+    images: [] as File[],
+    existingImageUrls: [] as string[],
+    existingImages: [] as ExistingBuyRequestImage[],
+    imagesToDelete: [] as (number | string)[],
   });
 
   useEffect(() => {
     if (editId && existingRequestData?.data) {
       const request = existingRequestData.data as any;
+      const existingImages: ExistingBuyRequestImage[] = Array.isArray(request.images)
+        ? request.images.flatMap((image: unknown): ExistingBuyRequestImage[] => {
+          if (typeof image === "string") return [{ image_url: image }];
+          if (
+            image
+            && typeof image === "object"
+            && "image_url" in image
+            && typeof image.image_url === "string"
+          ) {
+            const id = "id" in image && (typeof image.id === "number" || typeof image.id === "string")
+              ? image.id
+              : undefined;
+            return [{ id, image_url: image.image_url }];
+          }
+          return [];
+        })
+        : request.image
+          ? [{ image_url: request.image }]
+          : [];
 
       setFormData({
         materialType: request.material_type || request.materialType || "",
@@ -58,8 +85,10 @@ export default function CreateBuyRequestForm() {
         priceMax: String(request.max_price_per_kg || request.priceMax || ""),
         location: request.preferred_location || request.location || "",
         description: request.description || "",
-        image: null,
-        existingImageUrl: request.image || (request.images && request.images.length > 0 ? request.images[0] : null), // Store existing image URL
+        images: [],
+        existingImageUrls: existingImages.map((image) => image.image_url),
+        existingImages,
+        imagesToDelete: [],
       });
     }
   }, [editId, existingRequestData]);
@@ -72,17 +101,30 @@ export default function CreateBuyRequestForm() {
   };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      setFormData((prev: any) => ({ ...prev, image: e.target.files![0] }));
+    const selectedFiles = Array.from(e.target.files ?? []);
+    if (selectedFiles.length > 0) {
+      setFormData((prev: any) => ({ ...prev, images: [...prev.images, ...selectedFiles] }));
     }
+    e.target.value = "";
   };
 
-  const handleRemoveImage = () => {
-    setFormData((prev: any) => ({
-      ...prev,
-      image: null,
-      existingImageUrl: null,
-    }));
+  const handleRemoveImage = (kind: "new" | "existing", index: number) => {
+    setFormData((prev: any) => {
+      const removedImage = kind === "existing" ? prev.existingImages[index] : undefined;
+      return {
+        ...prev,
+        images: kind === "new" ? prev.images.filter((_: File, imageIndex: number) => imageIndex !== index) : prev.images,
+        existingImageUrls: kind === "existing"
+          ? prev.existingImageUrls.filter((_: string, imageIndex: number) => imageIndex !== index)
+          : prev.existingImageUrls,
+        existingImages: kind === "existing"
+          ? prev.existingImages.filter((_: ExistingBuyRequestImage, imageIndex: number) => imageIndex !== index)
+          : prev.existingImages,
+        imagesToDelete: removedImage?.id !== undefined
+          ? [...prev.imagesToDelete, removedImage.id]
+          : prev.imagesToDelete,
+      };
+    });
   };
 
   const handleReview = (e: React.FormEvent) => {
@@ -91,45 +133,15 @@ export default function CreateBuyRequestForm() {
   };
 
   const handleSubmit = async () => {
-    // 🔒 Image is REQUIRED (both create & edit)
-    if (!formData.image && !formData.existingImageUrl) {
-      toast.error("Please upload an image for the buy request");
+    if (!formData.images.length && !formData.existingImageUrls.length) {
+      toast.error("Please upload at least one image for the buy request");
       return;
     }
 
     setIsModalOpen(true);
     setSubmissionStep("loading");
 
-    let finalImageString = "";
-
-    try {
-      if (formData.image) {
-        toast.info("Processing new image...");
-        finalImageString = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.readAsDataURL(formData.image as File);
-          reader.onload = () => resolve(reader.result as string);
-          reader.onerror = reject;
-        });
-      } else if (formData.existingImageUrl) {
-        finalImageString = formData.existingImageUrl;
-      }
-    } catch (error) {
-      console.error("Image conversion failed:", error);
-      setIsModalOpen(false);
-      toast.error("Failed to process image");
-      return;
-    }
-
-    // 🛑 Absolute guarantee
-    if (!finalImageString || finalImageString.trim() === "") {
-      console.error("Empty image string:", finalImageString);
-      setIsModalOpen(false);
-      toast.error("Invalid image data. Please re-upload.");
-      return;
-    }
-
-    const payload: CreateBuyRequestPayload = {
+    const requestFields = {
       material_type: formData.materialType,
       quantity_needed: Number(formData.quantity.replace(/,/g, "")),
       preferred_quantity: Number(formData.preferredQuantity?.replace(/,/g, "") || 0),
@@ -137,19 +149,21 @@ export default function CreateBuyRequestForm() {
       max_price_per_kg: Number(formData.priceMax.replace(/,/g, "")),
       preferred_location: formData.location,
       description: formData.description,
-      image: finalImageString, // ✅ Valid Base64 OR URL
     };
 
-    console.log("Submitting payload image:", payload.image.slice(0, 40));
-
     if (isEditing && editId) {
+      const payload: EditBuyRequestPayload = {
+        ...requestFields,
+        images_to_delete: Array.from(new Set(formData.imagesToDelete.map(String))).join(","),
+        images: formData.images,
+      };
+
       editMutation.mutate(
         { id: editId, payload },
         {
           onSuccess: () => {
             setSubmissionStep("success");
             toast.success("Request updated successfully");
-            // Invalidate queries to refresh data
             queryClient.invalidateQueries({ queryKey: ['buyRequest', editId] });
             queryClient.invalidateQueries({ queryKey: ['buyRequests'] });
             queryClient.invalidateQueries({ queryKey: ['buyerDashboard'] });
@@ -160,21 +174,56 @@ export default function CreateBuyRequestForm() {
           },
         }
       );
-    } else {
-      createMutation.mutate(payload, {
-        onSuccess: () => {
-          setSubmissionStep("success");
-          toast.success("Request created successfully");
-          // Invalidate queries to refresh list
-          queryClient.invalidateQueries({ queryKey: ['buyRequests'] });
-          queryClient.invalidateQueries({ queryKey: ['buyerDashboard'] });
-        },
-        onError: (error) => {
-          setIsModalOpen(false);
-          toast.error(error.message || "Failed to create request");
-        },
-      });
+      return;
     }
+
+    let uploadedImages: string[] = [];
+
+    try {
+      if (formData.images.length > 0) {
+        toast.info("Processing images...");
+        uploadedImages = await Promise.all(formData.images.map((file: File) => new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.readAsDataURL(file);
+          reader.onload = () => {
+            if (typeof reader.result === "string") resolve(reader.result);
+            else reject(new Error("Unable to read image file"));
+          };
+          reader.onerror = () => reject(reader.error ?? new Error("Unable to read image file"));
+        })));
+      }
+    } catch (error) {
+      console.error("Image conversion failed:", error);
+      setIsModalOpen(false);
+      toast.error("Failed to process images");
+      return;
+    }
+
+    const imageUrls = formData.existingImageUrls.filter((url: string) => url.trim());
+    const images = [...imageUrls, ...uploadedImages];
+    if (images.length === 0) {
+      setIsModalOpen(false);
+      toast.error("No valid images found. Please upload at least one image.");
+      return;
+    }
+
+    const payload: CreateBuyRequestPayload = {
+      ...requestFields,
+      images,
+    };
+
+    createMutation.mutate(payload, {
+      onSuccess: () => {
+        setSubmissionStep("success");
+        toast.success("Request created successfully");
+        queryClient.invalidateQueries({ queryKey: ['buyRequests'] });
+        queryClient.invalidateQueries({ queryKey: ['buyerDashboard'] });
+      },
+      onError: (error) => {
+        setIsModalOpen(false);
+        toast.error(error.message || "Failed to create request");
+      },
+    });
   };
 
 
@@ -219,7 +268,10 @@ export default function CreateBuyRequestForm() {
       priceMax: "",
       location: "",
       description: "",
-      image: null,
+      images: [],
+      existingImageUrls: [],
+      existingImages: [],
+      imagesToDelete: [],
     });
     router.push("/buyers/buy-requests/create"); // Clear edit param
   };

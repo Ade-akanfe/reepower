@@ -7,6 +7,7 @@ import Header from "../layout/Header";
 import AuthLayout from "./AuthLayout";
 import { useRegister, useVerifyEmail, useResendVerification } from "@/hooks/use-auth";
 import { toast } from "sonner";
+import { getMarketplaceRedirect } from "@/lib/auth";
 
 export default function SignUpView() {
   const [userType, setUserType] = useState<"seller" | "buyer" | null>(null);
@@ -118,11 +119,18 @@ export default function SignUpView() {
     verifyEmailMutation.mutate(payload, {
       onSuccess: (data) => {
         toast.success(data.message || "Email verified successfully!");
+        const marketplaceRedirect = getMarketplaceRedirect(
+          new URLSearchParams(window.location.search).get("redirect"),
+        );
+        if (marketplaceRedirect) {
+          navigation.push(`/auth?redirect=${encodeURIComponent(marketplaceRedirect)}`);
+          return;
+        }
         // Navigate to appropriate dashboard based on user type
         if (userType === "seller") {
-          navigation.push("/sellers");
+          navigation.push("/sellers/dashboard");
         } else if (userType === "buyer") {
-          navigation.push("/buyers");
+          navigation.push("/buyers/dashboard");
         } else {
           navigation.push("/");
         }

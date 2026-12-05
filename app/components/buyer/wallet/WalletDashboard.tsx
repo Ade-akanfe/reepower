@@ -5,13 +5,49 @@ import Image from "next/image";
 import { useWallet } from "../../../context/WalletContext";
 import FundWalletModal from "./FundWalletModal";
 import WalletDetailsModal from "./WalletDetailsModal";
+import PinInput from "@/app/components/shared/PinInput";
+import { walletApi } from "@/lib/api/wallet-api";
 
 export default function WalletDashboard() {
-    const { walletData } = useWallet();
+    const { walletData, needsPinSetup, storedPhone, completePinSetup } = useWallet();
     const [isFundModalOpen, setIsFundModalOpen] = useState(false);
     const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
+    const [pin, setPin] = useState("");
+    const [confirmPin, setConfirmPin] = useState("");
+    const [pinError, setPinError] = useState<string | null>(null);
+    const [isSettingPin, setIsSettingPin] = useState(false);
 
     if (!walletData) return null;
+
+    const handleSetPin = async () => {
+        if (!storedPhone) {
+            setPinError("Wallet phone number is missing.");
+            return;
+        }
+        if (pin.length !== 6 || confirmPin.length !== 6) {
+            setPinError("Please enter a 6-digit PIN in both fields.");
+            return;
+        }
+        if (pin !== confirmPin) {
+            setPinError("PINs do not match. Please try again.");
+            return;
+        }
+
+        setIsSettingPin(true);
+        setPinError(null);
+
+        try {
+            await walletApi.setPin(storedPhone, pin);
+            setPin("");
+            setConfirmPin("");
+            completePinSetup();
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : "Unable to set your wallet PIN. Please try again.";
+            setPinError(message || "Unable to set your wallet PIN. Please try again.");
+        } finally {
+            setIsSettingPin(false);
+        }
+    };
 
     const formatCurrency = (amount: number) => {
         return new Intl.NumberFormat("en-NG", {
@@ -21,8 +57,52 @@ export default function WalletDashboard() {
     };
 
     return (
-        <div className="w-full min-h-screen bg-[#F5F5F5]">
-            <div className="container mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 py-8">
+        <>
+            {needsPinSetup && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                    <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+                    <div className="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl sm:p-8">
+                        <div className="mb-5 text-center">
+                            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#144E42]/10">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" className="h-8 w-8 text-[#144E42]">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75A4.5 4.5 0 0012 2.25a4.5 4.5 0 00-4.5 4.5v3.75m-2.25 0h13.5a1.5 1.5 0 011.5 1.5v6.75a1.5 1.5 0 01-1.5 1.5H6.75a1.5 1.5 0 01-1.5-1.5v-6.75a1.5 1.5 0 011.5-1.5z" />
+                                </svg>
+                            </div>
+                            <h3 className="font-parkinsans text-2xl font-bold text-[#144E42]">Set your wallet PIN</h3>
+                            <p className="mt-2 text-sm text-gray-600">Create a 6-digit PIN to secure your wallet and access it quickly on future visits.</p>
+                        </div>
+
+                        <div className="space-y-5">
+                            <div className="text-left">
+                                <label className="mb-2 block text-sm font-semibold text-gray-700">Create PIN</label>
+                                <PinInput value={pin} onChange={setPin} length={6} />
+                            </div>
+                            <div className="text-left">
+                                <label className="mb-2 block text-sm font-semibold text-gray-700">Confirm PIN</label>
+                                <PinInput value={confirmPin} onChange={setConfirmPin} length={6} />
+                            </div>
+                        </div>
+
+                        {pinError && (
+                            <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                                {pinError}
+                            </div>
+                        )}
+
+                        <button
+                            type="button"
+                            onClick={handleSetPin}
+                            disabled={isSettingPin}
+                            className="mt-6 w-full rounded-xl bg-[#144E42] px-4 py-3 text-base font-semibold text-white transition hover:bg-[#0f3b32] disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            {isSettingPin ? "Setting PIN..." : "Continue"}
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            <div className="w-full min-h-screen bg-[#F5F5F5]">
+                <div className="container mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 py-8">
                 {/* Header */}
                 <div className="mb-8">
                     <h1 className="text-3xl sm:text-4xl font-bold text-[#144E42] font-parkinsans mb-2">
@@ -151,5 +231,6 @@ export default function WalletDashboard() {
                 />
             </div>
         </div>
+        </>
     );
 }

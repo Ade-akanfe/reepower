@@ -10,8 +10,8 @@ interface BuyerLayoutProps {
 
 export default function BuyerLayout({ children }: BuyerLayoutProps) {
   return (
-    <BuyRequestsProvider>
-      <WalletProvider>
+    <WalletProvider>
+      <BuyRequestsProvider>
         <div className="min-h-screen w-full bg-white">
           <BuyerHeader />
           <BuyerNavigation />
@@ -20,7 +20,7 @@ export default function BuyerLayout({ children }: BuyerLayoutProps) {
             <Footer />
           </main>
         </div>
-      </WalletProvider>
-    </BuyRequestsProvider>
+      </BuyRequestsProvider>
+    </WalletProvider>
   );
 }

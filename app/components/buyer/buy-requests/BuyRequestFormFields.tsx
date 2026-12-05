@@ -12,14 +12,14 @@ interface BuyRequestFormFieldsProps {
         priceMax: string;
         location: string;
         description: string;
-        image: File | null;
-        existingImageUrl?: string | null;
+        images: File[];
+        existingImageUrls: string[];
     };
     handleChange: (
         e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
     ) => void;
     handleImageChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-    handleRemoveImage: () => void;
+    handleRemoveImage: (kind: "new" | "existing", index: number) => void;
     onSubmit: (e: React.FormEvent) => void;
     isEditing?: boolean;
     onDelete?: () => void;
@@ -56,7 +56,7 @@ export default function BuyRequestFormFields({
                             name="materialType"
                             value={formData.materialType}
                             onChange={handleChange}
-                            className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-[#144E42] focus:ring-2 focus:ring-[#144E42] focus:ring-opacity-20 outline-none transition-all bg-white text-sm md:text-base text-black font-normal"
+                            className="select-chevron w-full appearance-none rounded-lg border border-gray-300 bg-white py-3 pl-4 pr-10 text-sm font-normal text-black outline-none transition-all focus:border-[#144E42] focus:ring-2 focus:ring-[#144E42] focus:ring-opacity-20 md:text-base"
                             required
                         >
                             <option value="">Select a material type</option>
@@ -200,44 +200,58 @@ export default function BuyRequestFormFields({
                             type="file"
                             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                             accept="image/*"
+                            multiple
                             onChange={handleImageChange}
                         />
-                        {formData.image && (
+                        {(formData.images.length > 0 || formData.existingImageUrls.length > 0) && (
                             <p className="text-xs text-[#144E42] font-medium mt-2">
-                                1 file selected
+                                {formData.images.length + formData.existingImageUrls.length} image(s) selected
                             </p>
                         )}
                     </div>
                     {/* Image Previews in Form */}
-                    {(formData.image || formData.existingImageUrl) && (
+                    {(formData.images.length > 0 || formData.existingImageUrls.length > 0) && (
                         <div className="mt-4 grid grid-cols-3 sm:grid-cols-4 gap-4">
-                            <div className="relative aspect-square rounded-lg overflow-hidden border border-gray-200 group">
-                                {formData.image ? (
-                                    <img
-                                        src={URL.createObjectURL(formData.image)}
-                                        alt="Preview"
-                                        className="w-full h-full object-cover"
-                                    />
-                                ) : (
+                            {formData.existingImageUrls.map((imageUrl, index) => (
+                                <div key={`existing-${imageUrl}-${index}`} className="relative aspect-square rounded-lg overflow-hidden border border-gray-200 group">
                                     <Image
-                                        src={formData.existingImageUrl!}
-                                        alt="Preview"
+                                        src={imageUrl}
+                                        alt={`Existing preview ${index + 1}`}
                                         fill
                                         className="object-cover"
                                         sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                                     />
-                                )}
-                                <button
-                                    type="button"
-                                    onClick={handleRemoveImage}
-                                    className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity shadow-sm z-10"
-                                    title="Remove image"
-                                >
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-3 h-3">
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                    </svg>
-                                </button>
-                            </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleRemoveImage("existing", index)}
+                                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity shadow-sm z-10"
+                                        title="Remove image"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-3 h-3">
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            ))}
+                            {formData.images.map((image, index) => (
+                                <div key={`${image.name}-${image.lastModified}-${index}`} className="relative aspect-square rounded-lg overflow-hidden border border-gray-200 group">
+                                    <img
+                                        src={URL.createObjectURL(image)}
+                                        alt={`Preview ${index + 1}`}
+                                        className="w-full h-full object-cover"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => handleRemoveImage("new", index)}
+                                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity shadow-sm z-10"
+                                        title="Remove image"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-3 h-3">
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            ))}
                         </div>
                     )}
                 </div>

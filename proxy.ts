@@ -8,8 +8,10 @@ export function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
 
     // Check if the current path is a protected route
-    const isProtectedRoute = protectedRoutes.some(route =>
-        pathname.startsWith(route)
+    const isLegacyMarketplaceRoute =
+        pathname === '/sellers/marketplace' || pathname === '/sellers/marketplace/';
+    const isProtectedRoute = !isLegacyMarketplaceRoute && protectedRoutes.some(route =>
+        pathname.startsWith(`${route}/`)
     );
 
     if (isProtectedRoute) {

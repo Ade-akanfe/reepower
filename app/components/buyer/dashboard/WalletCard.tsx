@@ -1,12 +1,24 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useWallet } from "@/app/context/WalletContext";
 import WalletDetailsModal from "../wallet/WalletDetailsModal";
 
 export default function WalletCard() {
+    const { walletData } = useWallet();
     const [isBalanceVisible, setIsBalanceVisible] = useState(true);
     const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
+
+    const balance = useMemo(() => {
+        const value = walletData?.balance ?? 0;
+        return new Intl.NumberFormat("en-NG", {
+            style: "currency",
+            currency: "NGN",
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        }).format(value);
+    }, [walletData?.balance]);
 
     return (
         <div className="bg-gradient-to-r from-[#144E42] to-[#1a6350] rounded-2xl p-6 mb-8 text-white">
@@ -15,7 +27,7 @@ export default function WalletCard() {
                     <p className="text-sm opacity-90 mb-1">Wallet Balance</p>
                     <div className="flex items-center gap-2">
                         <p className="text-xl md:text-2xl lg:text-3xl font-bold font-parkinsans">
-                            {isBalanceVisible ? "NGN 1,000,000.00" : "*********"}
+                            {isBalanceVisible ? balance : "*********"}
                         </p>
                         <button
                             type="button"

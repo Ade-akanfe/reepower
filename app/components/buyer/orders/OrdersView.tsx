@@ -1,182 +1,95 @@
 "use client";
 
-import { useState } from "react";
-import { Order } from "./types";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { OrderStatus, ordersApi } from "@/lib/api/orders-api";
 import OrdersActions from "./OrdersActions";
 import OrdersTabs from "./OrdersTabs";
 import OrdersTable from "./OrdersTable";
 import OrdersPagination from "./OrdersPagination";
 
+type ActiveTab = "all" | "ongoing" | "completed" | "cancelled";
+
 export default function OrdersView() {
-    const [activeTab, setActiveTab] = useState<"all" | "ongoing" | "completed">("all");
+    const [activeTab, setActiveTab] = useState<ActiveTab>("all");
     const [searchQuery, setSearchQuery] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
+    const [status, setStatus] = useState<OrderStatus | "">("");
     const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 8;
+    useEffect(() => {
+        const timeout = window.setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+        return () => window.clearTimeout(timeout);
+    }, [searchQuery]);
 
-    // Sample order data (expanded for pagination demo)
-    const allOrders: Order[] = [
-        {
-            id: "1",
-            requestId: "REQ123",
-            sellerName: "Oromuno Okiemute",
-            material: "PET bottles",
-            finalPrice: "NGN 5,000",
-            dateCreated: "23rd June 2025",
-            transType: "Request",
-            qty: "50kg",
-            status: "Active",
-        },
-        {
-            id: "2",
-            requestId: "REQ124",
-            sellerName: "Oromuno Okiemute",
-            material: "PET bottles",
-            finalPrice: "NGN 5,000",
-            dateCreated: "23rd June 2025",
-            transType: "Direct",
-            qty: "50kg",
-            status: "Active",
-        },
-        {
-            id: "3",
-            requestId: "REQ125",
-            sellerName: "Green Recyclers Ltd",
-            material: "Aluminum cans",
-            finalPrice: "NGN 8,000",
-            dateCreated: "20th June 2025",
-            transType: "Request",
-            qty: "75kg",
-            status: "Completed",
-        },
-        {
-            id: "4",
-            requestId: "REQ126",
-            sellerName: "EcoWaste Solutions",
-            material: "Plastic containers",
-            finalPrice: "NGN 6,500",
-            dateCreated: "18th June 2025",
-            transType: "Direct",
-            qty: "60kg",
-            status: "Completed",
-        },
-        {
-            id: "5",
-            requestId: "REQ127",
-            sellerName: "Recycle Pro",
-            material: "Mixed recyclables",
-            finalPrice: "NGN 7,200",
-            dateCreated: "15th June 2025",
-            transType: "Request",
-            qty: "80kg",
-            status: "Active",
-        },
-        {
-            id: "6",
-            requestId: "REQ128",
-            sellerName: "Waste Masters",
-            material: "PET bottles",
-            finalPrice: "NGN 4,800",
-            dateCreated: "12th June 2025",
-            transType: "Direct",
-            qty: "45kg",
-            status: "Completed",
-        },
-        {
-            id: "7",
-            requestId: "REQ129",
-            sellerName: "Clean Earth Co",
-            material: "Aluminum cans",
-            finalPrice: "NGN 9,500",
-            dateCreated: "10th June 2025",
-            transType: "Request",
-            qty: "90kg",
-            status: "Active",
-        },
-        {
-            id: "8",
-            requestId: "REQ130",
-            sellerName: "Recycle Hub",
-            material: "Plastic containers",
-            finalPrice: "NGN 5,600",
-            dateCreated: "8th June 2025",
-            transType: "Direct",
-            qty: "55kg",
-            status: "Completed",
-        },
-        {
-            id: "9",
-            requestId: "REQ131",
-            sellerName: "Green Solutions",
-            material: "Mixed recyclables",
-            finalPrice: "NGN 6,800",
-            dateCreated: "5th June 2025",
-            transType: "Request",
-            qty: "70kg",
-            status: "Active",
-        },
-        {
-            id: "10",
-            requestId: "REQ132",
-            sellerName: "Eco Partners",
-            material: "PET bottles",
-            finalPrice: "NGN 5,200",
-            dateCreated: "3rd June 2025",
-            transType: "Direct",
-            qty: "52kg",
-            status: "Completed",
-        },
-    ];
-
-    const filteredOrders = allOrders.filter((order) => {
-        const matchesTab =
-            activeTab === "all" ? true :
-                activeTab === "ongoing" ? order.status === "Active" :
-                    order.status === "Completed";
-        const matchesSearch =
-            order.requestId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            order.sellerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            order.material.toLowerCase().includes(searchQuery.toLowerCase());
-        return matchesTab && matchesSearch;
+    const ordersQuery = useQuery({
+        queryKey: ["orders", "buyer", activeTab, status, debouncedSearch, currentPage],
+        queryFn: () => ordersApi.getOrders({
+            role: "buyer",
+            tab: activeTab,
+            status: status || undefined,
+            page: currentPage,
+            limit: 10,
+            search: debouncedSearch || undefined,
+        }),
+        placeholderData: keepPreviousData,
     });
+    const orders = ordersQuery.data?.orders ?? [];
+    const totalPages = ordersQuery.data?.totalPages ?? 0;
+    const isLoading = ordersQuery.isPending;
+    const error = ordersQuery.error instanceof Error
+        ? ordersQuery.error.message
+        : ordersQuery.error
+            ? "Unable to load your orders."
+            : null;
 
-    // Pagination calculations
-    const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const endIndex = startIndex + itemsPerPage;
-    const currentOrders = filteredOrders.slice(startIndex, endIndex);
-
-    // Reset to page 1 when tab or search changes
-    const handleTabChange = (tab: "all" | "ongoing" | "completed") => {
+    const resetPage = () => setCurrentPage(1);
+    const handleTabChange = (tab: ActiveTab) => {
         setActiveTab(tab);
-        setCurrentPage(1);
+        resetPage();
     };
-
     const handleSearchChange = (query: string) => {
         setSearchQuery(query);
-        setCurrentPage(1);
+        resetPage();
     };
-
+    const handleStatusChange = (nextStatus: OrderStatus | "") => {
+        setStatus(nextStatus);
+        resetPage();
+    };
     return (
         <div className="w-full bg-white">
-            <div className="container mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 py-8">
-                {/* Header */}
+            <div className="container mx-auto px-4 py-8 sm:px-6 lg:px-12 xl:px-16">
                 <div className="mb-8">
-                    <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-black font-parkinsans">
+                    <h1 className="font-parkinsans text-3xl font-bold text-black sm:text-4xl lg:text-5xl">
                         My Orders
                     </h1>
                 </div>
 
-                <OrdersActions searchQuery={searchQuery} setSearchQuery={handleSearchChange} />
-
+                <OrdersActions
+                    searchQuery={searchQuery}
+                    setSearchQuery={handleSearchChange}
+                    status={status}
+                    setStatus={handleStatusChange}
+                />
                 <OrdersTabs activeTab={activeTab} setActiveTab={handleTabChange} />
 
-                <OrdersTable orders={currentOrders} />
+                {error && (
+                    <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                        {error}
+                    </p>
+                )}
 
-                <OrdersPagination
-                    currentPage={currentPage}
-                    totalPages={totalPages}
-                    setCurrentPage={setCurrentPage}
-                />
+                <OrdersTable orders={orders} isLoading={isLoading} />
+
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <p aria-live="polite" className="text-sm text-gray-500">
+                        {isLoading ? "Loading orders..." : `Showing ${orders.length} order${orders.length === 1 ? "" : "s"}`}
+                    </p>
+                    <OrdersPagination
+                        currentPage={currentPage}
+                        totalPages={totalPages}
+                        setCurrentPage={setCurrentPage}
+                    />
+                </div>
             </div>
         </div>
     );

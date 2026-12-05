@@ -11,8 +11,8 @@ interface BuyRequestSummaryProps {
         priceMax: string;
         location: string;
         description: string;
-        image: File | null;
-        existingImageUrl?: string | null;
+        images: File[];
+        existingImageUrls: string[];
     };
     onSubmit: () => void;
     onEdit: () => void;
@@ -60,27 +60,30 @@ export default function BuyRequestSummary({
             </div>
 
             {/* Uploaded Images */}
-            {(formData.image || formData.existingImageUrl) && (
+            {(formData.images.length > 0 || formData.existingImageUrls.length > 0) && (
                 <div>
-                    <p className="text-gray-600 font-medium mb-3">Uploaded Image</p>
+                    <p className="text-gray-600 font-medium mb-3">Uploaded Images</p>
                     <div className="flex gap-4 overflow-x-auto pb-2">
-                        <div className="relative w-20 h-20 rounded-lg overflow-hidden border border-gray-200 shrink-0">
-                            {formData.image ? (
-                                <img
-                                    src={URL.createObjectURL(formData.image)}
-                                    alt="Uploaded Preview"
-                                    className="w-full h-full object-cover"
-                                />
-                            ) : (
+                        {formData.existingImageUrls.map((imageUrl, index) => (
+                            <div key={`existing-${imageUrl}-${index}`} className="relative w-20 h-20 rounded-lg overflow-hidden border border-gray-200 shrink-0">
                                 <Image
-                                    src={formData.existingImageUrl!}
-                                    alt="Existing Preview"
+                                    src={imageUrl}
+                                    alt={`Existing preview ${index + 1}`}
                                     fill
                                     className="object-cover"
                                     sizes="80px"
                                 />
-                            )}
-                        </div>
+                            </div>
+                        ))}
+                        {formData.images.map((image, index) => (
+                            <div key={`${image.name}-${image.lastModified}-${index}`} className="relative w-20 h-20 rounded-lg overflow-hidden border border-gray-200 shrink-0">
+                                <img
+                                    src={URL.createObjectURL(image)}
+                                    alt={`Uploaded preview ${index + 1}`}
+                                    className="w-full h-full object-cover"
+                                />
+                            </div>
+                        ))}
                     </div>
                 </div>
             )}

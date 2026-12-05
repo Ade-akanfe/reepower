@@ -22,7 +22,11 @@ export default function EarningsChart({ data }: EarningsChartProps) {
                     See All
                 </Link>
             </div>
-            <ResponsiveContainer width="100%" height={300}>
+            {data.length === 0 ? (
+                <div className="flex h-[300px] items-center justify-center text-sm text-gray-500">
+                    No earnings data available
+                </div>
+            ) : <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={data}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                     <XAxis dataKey="day" stroke="#666" />
@@ -36,7 +40,7 @@ export default function EarningsChart({ data }: EarningsChartProps) {
                     />
                     <Bar dataKey="amount" fill="#B8EE7D" radius={[8, 8, 0, 0]} />
                 </BarChart>
-            </ResponsiveContainer>
+            </ResponsiveContainer>}
         </div>
     );
 }

@@ -3,9 +3,10 @@ import { Order } from "./types";
 
 interface OrdersTableProps {
     orders: Order[];
+    isLoading?: boolean;
 }
 
-export default function OrdersTable({ orders }: OrdersTableProps) {
+export default function OrdersTable({ orders, isLoading = false }: OrdersTableProps) {
     return (
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden mb-8">
             <div className="min-h-[40rem] overflow-x-scroll overflow-y-hidden 2xl:overflow-x-hidden">
@@ -42,7 +43,13 @@ export default function OrdersTable({ orders }: OrdersTableProps) {
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
-                        {orders.length === 0 ? (
+                        {isLoading ? (
+                            <tr>
+                                <td colSpan={9} className="px-6 py-12 text-center text-gray-500">
+                                    Loading orders...
+                                </td>
+                            </tr>
+                        ) : orders.length === 0 ? (
                             <tr>
                                 <td colSpan={9} className="px-6 py-12 text-center text-gray-500">
                                     No orders found
@@ -95,12 +102,14 @@ export default function OrdersTable({ orders }: OrdersTableProps) {
                                     </td>
                                     <td className="px-6 py-5 text-sm">
                                         <span
-                                            className={`px-3 py-1 rounded-full text-xs font-semibold ${order.status === "Active"
-                                                ? "bg-[#FFF9C4] text-[#F57F17]"
-                                                : "bg-[#E8F5E9] text-[#2E7D32]"
+                                            className={`inline-flex max-w-full items-center justify-center whitespace-normal break-words rounded-full px-3 py-1 text-center text-xs font-semibold leading-tight ${["completed", "complete"].includes(order.status.toLowerCase().replace(/[-\s]/g, "_"))
+                                                ? "bg-[#E8F5E9] text-[#2E7D32]"
+                                                : order.status.toLowerCase() === "cancelled"
+                                                    ? "bg-red-100 text-red-700"
+                                                    : "bg-[#FFF9C4] text-[#F57F17]"
                                                 }`}
                                         >
-                                            {order.status}
+                                            {order.status.replace(/_/g, " ")}
                                         </span>
                                     </td>
                                     <td className="px-6 py-5 text-sm">
@@ -124,14 +133,17 @@ export default function OrdersTable({ orders }: OrdersTableProps) {
                                             {/* Dropdown menu */}
                                             <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10">
                                                 <Link
-                                                    href={`/buyers/orders/track-order/${order.id}`}
+                                                    href={`/buyers/orders/track-order/${encodeURIComponent(order.orderNumber)}`}
                                                     className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 font-parkinsans"
                                                 >
                                                     Track Order
                                                 </Link>
-                                                <button className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 font-parkinsans">
+                                                <Link
+                                                    href={`/buyers/orders/track-order/${encodeURIComponent(order.orderNumber)}`}
+                                                    className="block w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 font-parkinsans"
+                                                >
                                                     View Details
-                                                </button>
+                                                </Link>
                                                 <button className="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50 font-parkinsans">
                                                     Cancel Order
                                                 </button>

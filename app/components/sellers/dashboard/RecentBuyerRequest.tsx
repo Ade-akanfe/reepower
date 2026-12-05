@@ -32,25 +32,26 @@ export default function RecentBuyerRequest({ requests }: RecentBuyerRequestProps
                 </div>
             </div>
             <div className="p-6">
-                <div className="flex justify-center">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl w-full">
-                        {requests.map((request) => (
-                            <div key={request.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow">
-                                <div className="flex flex-col lg:flex-row h-full">
-                                    {/* Image - Top on mobile, Left on large screens */}
-                                    <div className="relative w-full lg:w-40 h-48 lg:h-auto bg-gray-100 shrink-0">
+                <div className="grid w-full grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+                        {requests.length === 0 ? (
+                            <p className="col-span-full py-6 text-center text-sm text-gray-500">
+                                No recent buyer requests
+                            </p>
+                        ) : requests.map((request) => (
+                            <div key={request.id} className="h-full overflow-hidden rounded-xl border border-gray-200 bg-white transition-shadow hover:shadow-lg">
+                                <div className="flex h-full flex-col md:flex-row">
+                                    <div className="relative h-48 w-full shrink-0 bg-gray-100 md:h-auto md:min-h-48 md:w-2/5">
                                         <Image
                                             src={request.image}
                                             alt={request.productName}
                                             fill
                                             className="object-cover"
+                                            unoptimized
                                         />
                                     </div>
 
-                                    {/* Content - Bottom on mobile, Right on large screens */}
-                                    <div className="flex-1 p-4 flex flex-col justify-between">
-                                        {/* Location */}
-                                        <div className="flex items-center gap-1 text-xs text-gray-600 mb-2">
+                                    <div className="flex min-w-0 flex-1 flex-col p-4">
+                                        <div className="mb-2 flex items-center gap-1 text-xs text-gray-600">
                                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor">
                                                 <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" />
                                                 <circle cx="12" cy="9" r="2.5" fill="white" />
@@ -58,22 +59,19 @@ export default function RecentBuyerRequest({ requests }: RecentBuyerRequestProps
                                             <span className="font-parkinsans">{request.location}</span>
                                         </div>
 
-                                        {/* Product Name */}
-                                        <h3 className="text-base font-bold text-black font-parkinsans mb-1">
+                                        <h3 className="mb-1 break-words text-base font-bold text-black font-parkinsans">
                                             {request.productName}
                                         </h3>
 
-                                        {/* Quantity */}
-                                        <p className="text-sm text-gray-600 font-parkinsans mb-3">
+                                        <p className="mb-3 text-sm text-gray-600 font-parkinsans">
                                             {request.quantityNeeded}
                                         </p>
 
-                                        {/* Price and Action */}
                                         <div className="mt-auto">
-                                            <span className="text-lg font-bold text-[#144E42] font-parkinsans block mb-2">
+                                            <span className="mb-2 block break-words text-lg font-bold text-[#144E42] font-parkinsans">
                                                 {request.pricePerKg}
                                             </span>
-                                            <button className="w-full px-4 py-2 bg-[#144E42] text-white rounded-lg font-parkinsans font-semibold hover:bg-[#1a6350] transition-colors text-sm">
+                                            <button className="w-full rounded-lg bg-[#144E42] px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#1a6350] font-parkinsans">
                                                 Make an Offer
                                             </button>
                                         </div>
@@ -81,7 +79,6 @@ export default function RecentBuyerRequest({ requests }: RecentBuyerRequestProps
                                 </div>
                             </div>
                         ))}
-                    </div>
                 </div>
             </div>
         </div>

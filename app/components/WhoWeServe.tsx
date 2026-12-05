@@ -120,10 +120,10 @@ export default function WhoWeServe() {
                 you.
               </p>
               <Link
-                href="/buyers"
+                href="/marketplace"
                 className="px-6 py-3 rounded-lg bg-green-600 text-white font-parkinsans font-semibold hover:bg-green-700 transition-colors inline-block"
               >
-                Become a Buyer
+                Explore Marketplace
               </Link>
             </div>
           </div>
@@ -147,10 +147,10 @@ export default function WhoWeServe() {
                 from verified buyers and get paid securely through escrow.
               </p>
               <Link
-                href="/sellers"
+                href="/marketplace"
                 className="px-6 py-3 rounded-lg bg-green-600 text-white font-parkinsans font-semibold hover:bg-green-700 transition-colors inline-block"
               >
-                Become a Seller
+                Explore Marketplace
               </Link>
             </div>
           </div>

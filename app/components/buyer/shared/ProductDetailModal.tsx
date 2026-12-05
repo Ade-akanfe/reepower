@@ -92,7 +92,7 @@ export default function ProductDetailModal({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.22 }}
-            className="relative bg-white rounded-2xl shadow-2xl max-w-7xl h-[85vh] lg:h-150 lg:w-[90vw] xl:w-[80vw] my-10 max-h-[90vh] overflow-y-scroll lg:overflow-hidden  flex items-center justify-center"
+            className="modal-scrollbar relative bg-white rounded-2xl shadow-2xl max-w-7xl h-[85vh] lg:h-150 lg:w-[90vw] xl:w-[80vw] my-10 max-h-[90vh] overflow-y-scroll lg:overflow-hidden flex items-center justify-center"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="h-full w-11/12">
@@ -171,7 +171,7 @@ export default function ProductDetailModal({
                     <h3 className="text-base md:text-lg font-bold text-[#144E42] mb-1 font-parkinsans">
                       Product Description
                     </h3>
-                    <p className="text-sm md:text-base text-gray-700 leading-relaxed overflow-y-auto max-h-32 lg:max-h-none">
+                    <p className="modal-scrollbar text-sm md:text-base text-gray-700 leading-relaxed overflow-y-auto max-h-32 lg:max-h-none">
                       {product.description}
                     </p>
                   </div>

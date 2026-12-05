@@ -5,9 +5,10 @@ interface PinInputProps {
     value: string;
     onChange: (value: string) => void;
     onComplete?: (value: string) => void;
+    inputType?: "text" | "password";
 }
 
-export default function PinInput({ length = 4, value, onChange, onComplete }: PinInputProps) {
+export default function PinInput({ length = 6, value, onChange, onComplete, inputType = "text" }: PinInputProps) {
     const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
     useEffect(() => {
@@ -61,19 +62,19 @@ export default function PinInput({ length = 4, value, onChange, onComplete }: Pi
     };
 
     return (
-        <div className="flex gap-3 justify-center">
+        <div className="mx-auto grid w-full max-w-[24rem] grid-cols-6 gap-1.5 sm:gap-2">
             {[...Array(length)].map((_, index) => (
                 <input
                     key={index}
                     ref={(el) => { inputRefs.current[index] = el; }}
-                    type="text"
+                    type={inputType}
                     inputMode="numeric"
                     maxLength={1}
                     value={value[index] || ""}
                     onChange={(e) => handleChange(index, e.target.value)}
                     onKeyDown={(e) => handleKeyDown(index, e)}
                     onPaste={handlePaste}
-                    className="w-14 h-14 text-center text-2xl font-bold text-black bg-gray-50 border border-gray-200 rounded-xl focus:border-[#144E42] focus:ring-2 focus:ring-[#144E42]/20 outline-none transition-all font-parkinsans"
+                    className="aspect-square w-full min-w-0 rounded-xl border border-gray-200 bg-gray-50 text-center text-xl font-bold text-black outline-none transition-all focus:border-[#144E42] focus:ring-2 focus:ring-[#144E42]/20 font-parkinsans sm:text-2xl"
                 />
             ))}
         </div>

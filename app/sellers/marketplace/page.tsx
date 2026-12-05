@@ -1,5 +1,5 @@
-import MarketplaceView from "../../components/sellers/marketplace/MarketplaceView";
+import { redirect } from "next/navigation";
 
 export default function MarketplacePage() {
-    return <MarketplaceView />;
+    redirect("/marketplace");
 }

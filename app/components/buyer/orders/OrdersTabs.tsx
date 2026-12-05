@@ -1,11 +1,11 @@
 interface OrdersTabsProps {
-    activeTab: "all" | "ongoing" | "completed";
-    setActiveTab: (tab: "all" | "ongoing" | "completed") => void;
+    activeTab: "all" | "ongoing" | "completed" | "cancelled";
+    setActiveTab: (tab: "all" | "ongoing" | "completed" | "cancelled") => void;
 }
 
 export default function OrdersTabs({ activeTab, setActiveTab }: OrdersTabsProps) {
     return (
-        <div className="flex gap-4 mb-6">
+        <div className="mb-6 flex flex-wrap justify-center gap-4 sm:justify-start">
             <button
                 onClick={() => setActiveTab("all")}
                 className={`px-6 py-2 rounded-lg font-parkinsans font-semibold transition-colors ${activeTab === "all"
@@ -32,6 +32,15 @@ export default function OrdersTabs({ activeTab, setActiveTab }: OrdersTabsProps)
                     }`}
             >
                 Completed
+            </button>
+            <button
+                onClick={() => setActiveTab("cancelled")}
+                className={`px-6 py-2 rounded-lg font-parkinsans font-semibold transition-colors ${activeTab === "cancelled"
+                    ? "bg-[#144E42] text-white"
+                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                    }`}
+            >
+                Cancelled
             </button>
         </div>
     );

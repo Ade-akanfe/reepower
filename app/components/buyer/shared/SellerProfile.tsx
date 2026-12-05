@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import Image from "next/image";
 import { Seller } from "../buy-requests/InterestedSellersList";
 import SellerProfileDetails from "./SellerProfileDetails";
 import SellerMessage from "./SellerMessage";
@@ -46,28 +45,18 @@ export default function SellerProfile({ seller, onBack }: SellerProfileProps) {
                     {/* Profile Card */}
                     <div className="bg-[#FAFAFA] rounded-xl border border-gray-100 p-6 shadow-sm">
                         <div className="flex flex-col ">
-                            <div className="relative w-24 h-24 rounded-full overflow-hidden bg-gray-100 mb-4">
-                                <Image
-                                    src={seller.image}
-                                    alt={seller.name}
-                                    fill
-                                    className="object-cover"
-                                />
+                            <div className="mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-[#E8F5E9] text-2xl font-bold text-[#144E42]">
+                                {seller.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}
                             </div>
                             <div className="flex items-center justify-between border-b-2 border-black/10 mb-8 pb-8" >
                                 <div className="flex flex-col gap-2">
                                     <h2 className="text-xl font-semibold text-black font-parkinsans">
                                         {seller.name}
                                     </h2>
-                                    <p className="text-base text-gray-500">
-                                        Avg response time: <span className="text-black font-medium ml-1">2mins</span>
-                                    </p>
-
+                                    {seller.businessName && (
+                                        <p className="text-base text-gray-500">{seller.businessName}</p>
+                                    )}
                                 </div>
-                                <span className="px-5 py-2  border-2 border-[#144E42] text-[#144E42] text-sm font-medium rounded-lg bg-white">
-                                    Verified
-                                </span>
-
                             </div>
 
                             <div className="w-full space-y-3">

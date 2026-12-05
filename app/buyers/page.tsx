@@ -1,5 +1,5 @@
-import BuyerContentFile from "../components/buyer/shared/buyerMain";
+import { redirect } from "next/navigation";
 
 export default function BuyersPage() {
-  return <BuyerContentFile />;
+  redirect("/marketplace");
 }

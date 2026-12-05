@@ -22,7 +22,11 @@ export default function WeeklySalesTrend({ data }: WeeklySalesTrendProps) {
                     See All
                 </Link>
             </div>
-            <ResponsiveContainer width="100%" height={250}>
+            {data.length === 0 ? (
+                <div className="flex h-[250px] items-center justify-center text-sm text-gray-500">
+                    No sales data available
+                </div>
+            ) : <ResponsiveContainer width="100%" height={250}>
                 <AreaChart data={data}>
                     <defs>
                         <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
@@ -49,7 +53,7 @@ export default function WeeklySalesTrend({ data }: WeeklySalesTrendProps) {
                         fill="url(#colorSales)"
                     />
                 </AreaChart>
-            </ResponsiveContainer>
+            </ResponsiveContainer>}
         </div>
     );
 }

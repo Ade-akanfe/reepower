@@ -1,6 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { ApiError } from "@/lib/api-client";
+import { SellerDashboardData, sellersApi } from "@/lib/api/sellers-api";
 import DashboardHeader from "./DashboardHeader";
 import WalletCard from "./WalletCard";
 import StatsCards from "./StatsCards";
@@ -13,198 +15,165 @@ import RecentOrdersTable from "./RecentOrdersTable";
 import InventorySummaryTable from "./InventorySummaryTable";
 import RecentBuyerRequest from "./RecentBuyerRequest";
 
+const emptyDashboard: SellerDashboardData = {
+    stats: {
+        materials_listed: 0,
+        in_stock: 0,
+        low_stock: 0,
+        out_of_stock: 0,
+        ongoing_orders: 0,
+        total_earnings: 0,
+    },
+    charts: {
+        weekly_sales_trend: [],
+        earnings_tracker: [],
+        top_stock_levels: [],
+    },
+    recent_activity: [],
+    recent_orders: [],
+    recent_offers: [],
+    inventory_summary: [],
+    recent_buyer_requests: [],
+};
+
+function formatDate(value: string): string {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+}
+
+function formatCurrency(value: number): string {
+    return `NGN ${value.toLocaleString()}`;
+}
+
+function formatActivityTime(value: string): string {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+}
+
+function getErrorMessage(error: unknown): string {
+    if (error instanceof ApiError) return error.getFullMessage();
+    return error instanceof Error ? error.message : "Unable to load seller dashboard.";
+}
+
 export default function DashboardView() {
-    // Sample data for weekly sales trend
-    const salesData = [
-        { day: "Mon", sales: 30 },
-        { day: "Tue", sales: 45 },
-        { day: "Wed", sales: 35 },
-        { day: "Thu", sales: 50 },
-        { day: "Fri", sales: 40 },
-        { day: "Sat", sales: 55 },
-        { day: "Sun", sales: 48 },
-    ];
+    const [dashboard, setDashboard] = useState(emptyDashboard);
+    const [isLoading, setIsLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState("");
+    const [dashboardRefreshKey, setDashboardRefreshKey] = useState(0);
 
-    // Sample data for top level bar
-    const topLevelItems = [
-        { name: "Acrylic Item Cores", category: "Cheap or High technology", percentage: 75 },
-        { name: "HDPE Bottles", category: "Cheap or High technology", percentage: 60 },
-        { name: "LDPE Films", category: "Cheap or High technology", percentage: 85 },
-    ];
+    useEffect(() => {
+        let isCurrent = true;
 
-    // Sample data for the earnings chart
-    const earningsData = [
-        { day: "Mon", amount: 4500 },
-        { day: "Tue", amount: 6200 },
-        { day: "Wed", amount: 5800 },
-        { day: "Thu", amount: 6500 },
-        { day: "Fri", amount: 5200 },
-        { day: "Sat", amount: 4800 },
-        { day: "Sun", amount: 7500 },
-    ];
+        sellersApi.getDashboard()
+            .then((response) => {
+                if (!isCurrent) return;
+                if (!response.success || !response.data) {
+                    throw new Error(response.message || "Unable to load seller dashboard.");
+                }
+                setDashboard(response.data);
+                setErrorMessage("");
+            })
+            .catch((error: unknown) => {
+                if (isCurrent) setErrorMessage(getErrorMessage(error));
+            })
+            .finally(() => {
+                if (isCurrent) setIsLoading(false);
+            });
 
-    // Sample recent activity data
-    const recentActivity = [
-        {
-            id: 1,
-            type: "request",
-            message: "Oromuno Okiemute is requesting offer",
-            time: "Just now",
-            icon: "📦",
-        },
-        {
-            id: 2,
-            type: "offer",
-            message: "adeOfiha has placed an offer",
-            time: "3hrs ago",
-            icon: "💰",
-        },
-        {
-            id: 3,
-            type: "order",
-            message: "New buyer requested for 2000 bottles",
-            time: "3hrs ago",
-            icon: "✅",
-        },
-        {
-            id: 4,
-            type: "policy",
-            message: "Stock for HDPE Bottles is running low (20kg left)",
-            time: "1hr ago",
-            icon: "⚠️",
-        },
-    ];
+        return () => {
+            isCurrent = false;
+        };
+    }, [dashboardRefreshKey]);
 
-    // Sample recent offers data
-    const recentOffers = [
-        {
-            headerRequest: "PET Bottles (100kg)",
-            buyerLocation: "Yaba, Lagos",
-            buyerOffer: "200kg | NGN 2,500/kg",
-            myOfferPrice: "NGN 5,000/kg",
-            indianDeal: "23rd June 2025",
-            status: "Accepted",
-        },
-        {
-            headerRequest: "PET Bottles (100kg)",
-            buyerLocation: "Yaba, Lagos",
-            buyerOffer: "200kg | NGN 2,500/kg",
-            myOfferPrice: "NGN 5,000/kg",
-            indianDeal: "23rd June 2025",
-            status: "Pending",
-        },
-        {
-            headerRequest: "PET Bottles (100kg)",
-            buyerLocation: "Yaba, Lagos",
-            buyerOffer: "200kg | NGN 2,500/kg",
-            myOfferPrice: "NGN 5,000/kg",
-            indianDeal: "23rd June 2025",
-            status: "Rejected",
-        },
-    ];
-
-    // Sample recent orders data
-    const recentOrders = [
-        {
-            requestId: "REQ123",
-            buyerName: "Oromuno Okiemute",
-            material: "PET Bottles",
-            qty: "50kg",
-            pricePerKg: "NGN 5,000",
-            amountPaid: "NGN 5,000",
-            dateCreated: "23rd Jun 2025",
-            status: "Active",
-        },
-        {
-            requestId: "REQ123",
-            buyerName: "Oromuno Okiemute",
-            material: "PET Bottles",
-            qty: "50kg",
-            pricePerKg: "NGN 5,000",
-            amountPaid: "NGN 5,000",
-            dateCreated: "23rd Jun 2025",
-            status: "Active",
-        },
-        {
-            requestId: "REQ123",
-            buyerName: "Oromuno Okiemute",
-            material: "PET Bottles",
-            qty: "50kg",
-            pricePerKg: "NGN 5,000",
-            amountPaid: "NGN 5,000",
-            dateCreated: "23rd Jun 2025",
-            status: "Active",
-        },
-    ];
-
-    // Sample inventory summary data
-    const inventoryItems = [
-        {
-            headedRequest: "PET Bottles",
-            stockQuantity: "200kg",
-            remainingQty: "100kg",
-            noOfOrders: 8,
-            defaultPricePerKg: "NGN 5,000/kg",
-            submitted: "23rd June 2025",
-            status: "Available",
-            statusColor: "green" as const,
-        },
-        {
-            headedRequest: "PET Bottles",
-            stockQuantity: "500kg",
-            remainingQty: "0kg",
-            noOfOrders: 50,
-            defaultPricePerKg: "NGN 5,000/kg",
-            submitted: "23rd June 2025",
-            status: "Out of Stock",
-            statusColor: "red" as const,
-        },
-        {
-            headedRequest: "PET Bottles",
-            stockQuantity: "200kg",
-            remainingQty: "50kg",
-            noOfOrders: 10,
-            defaultPricePerKg: "NGN 5,000/kg",
-            submitted: "23rd June 2025",
-            status: "Low Stock",
-            statusColor: "yellow" as const,
-        },
-    ];
-
-    // Sample buyer requests data
-    const buyerRequests = [
-        {
-            id: "1",
-            location: "Akolea Lagos",
-            productName: "Pet Plastics",
-            quantityNeeded: "100kg Needed",
-            pricePerKg: "NGN2,500/kg",
-            image: "/images/pet-bottles.jpg",
-        },
-        {
-            id: "2",
-            location: "Akolea Lagos",
-            productName: "Pet Plastics",
-            quantityNeeded: "100kg Needed",
-            pricePerKg: "NGN2,500/kg",
-            image: "/images/pet-bottles.jpg",
-        },
-    ];
+    const salesData = dashboard.charts.weekly_sales_trend.map((point) => ({
+        day: point.day,
+        sales: point.value ?? 0,
+    }));
+    const stockLevels = dashboard.charts.top_stock_levels.map((item) => ({
+        name: item.name,
+        details: item.display_text,
+        percentage: item.total > 0
+            ? Math.min(100, Math.max(0, (item.remaining / item.total) * 100))
+            : 0,
+    }));
+    const earningsData = dashboard.charts.earnings_tracker.map((point) => ({
+        day: point.day,
+        amount: point.amount ?? 0,
+    }));
+    const recentActivity = dashboard.recent_activity.map((activity, index) => ({
+        id: `${activity.type}-${activity.time}-${index}`,
+        type: activity.type,
+        message: activity.message,
+        time: formatActivityTime(activity.time),
+        icon: activity.type === "stock_alert" ? "⚠️" : "•",
+    }));
+    const recentOffers = dashboard.recent_offers.map((offer) => ({
+        id: offer.id,
+        headerRequest: offer.needed_request,
+        buyerLocation: offer.buyer_location,
+        buyerOffer: offer.buyer_offer,
+        myOfferPrice: offer.my_offer_price,
+        submitted: formatDate(offer.submitted),
+        status: offer.status,
+    }));
+    const recentOrders = dashboard.recent_orders.map((order) => ({
+        id: order.id,
+        requestId: order.order_number,
+        buyerName: order.buyer_name || "Buyer",
+        material: order.material,
+        qty: `${order.quantity} kg`,
+        pricePerKg: formatCurrency(order.price_per_kg),
+        amountPaid: order.amount_display || formatCurrency(order.total_amount),
+        dateCreated: formatDate(order.created_at),
+        status: order.status,
+    }));
+    const inventoryItems = dashboard.inventory_summary.map((item) => ({
+        id: item.id,
+        listing: item,
+        headedRequest: item.material_type,
+        stockQuantity: `${item.quantity_available + item.quantity_sold} kg`,
+        remainingQty: `${item.quantity_available} kg`,
+        noOfOrders: item.orders_count,
+        defaultPricePerKg: item.price_display || `${formatCurrency(item.min_price_per_kg)} - ${formatCurrency(item.max_price_per_kg)}/kg`,
+        submitted: formatDate(item.created_at),
+        status: item.stock_label,
+        statusColor: item.stock_status === "in_stock"
+            ? "green" as const
+            : item.stock_status === "out_of_stock"
+                ? "red" as const
+                : "yellow" as const,
+    }));
+    const buyerRequests = dashboard.recent_buyer_requests.map((request) => ({
+        id: String(request.id),
+        location: request.location,
+        productName: request.material_type,
+        quantityNeeded: request.quantity_display || `${request.quantity_needed} kg Needed`,
+        pricePerKg: request.price_range,
+        image: request.image && request.image !== "string"
+            ? request.image
+            : "/images/pet-bottles.jpg",
+    }));
 
     return (
         <div className="w-full bg-white">
             <div className="container mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 py-8">
                 <DashboardHeader />
+                {errorMessage && (
+                    <div role="alert" className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                        {errorMessage}
+                    </div>
+                )}
+                {isLoading && (
+                    <p className="mb-6 text-sm text-gray-500" role="status">Loading dashboard...</p>
+                )}
                 <WalletCard />
-                <StatsCards />
+                <StatsCards stats={dashboard.stats} />
 
-                {/* Weekly Sales and Top Level Bar Section */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
                     <WeeklySalesTrend data={salesData} />
-                    <TopLevelBar items={topLevelItems} />
+                    <TopLevelBar items={stockLevels} />
                 </div>
 
-                {/* Earnings Chart and Activity Section */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
                     <EarningsChart data={earningsData} />
                     <RecentActivity activities={recentActivity} />
@@ -212,7 +181,10 @@ export default function DashboardView() {
 
                 <RecentOffersTable offers={recentOffers} />
                 <RecentOrdersTable orders={recentOrders} />
-                <InventorySummaryTable items={inventoryItems} />
+                <InventorySummaryTable
+                    items={inventoryItems}
+                    onInventoryChanged={() => setDashboardRefreshKey((key) => key + 1)}
+                />
                 <RecentBuyerRequest requests={buyerRequests} />
             </div>
         </div>

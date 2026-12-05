@@ -2,10 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import ProductDetailModal from "./ProductDetailModal";
 import { useBuyerRequests } from "@/hooks/use-marketplace";
-import { toast } from "sonner";
 
 interface RecyclableItem {
   id: number;
@@ -42,9 +41,9 @@ const BuyerContentFile = () => {
     setTimeout(() => setSelectedProduct(null), 300);
   };
 
-  const { data: apiResponse, isLoading, isError, error } = useBuyerRequests(currentPage, itemsPerPage);
+  const { data: apiResponse, isLoading, isError } = useBuyerRequests(currentPage, itemsPerPage);
 
-  const currentProducts: RecyclableItem[] = (apiResponse?.data || []).map((req: any) => ({
+  const currentProducts: RecyclableItem[] = (apiResponse?.data || []).map((req) => ({
     id: req.id,
     image: req.image || "/images/pet-bottles.jpg",
     type: req.material_type || "Unknown Material",

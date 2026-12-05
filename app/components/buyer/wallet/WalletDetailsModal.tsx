@@ -15,10 +15,10 @@ export default function WalletDetailsModal({ isOpen, onClose }: WalletDetailsMod
 
     if (!isOpen) return null;
 
-    // Fallback data if walletData fields are missing (for development/demo)
-    const accountName = walletData?.accountName || "John Doe";
-    const accountNumber = walletData?.accountNumber || "1234567890";
-    const bankName = walletData?.bankName || "Arecyl Bank";
+    // Fallback to empty string — no fake placeholder data
+    const accountName = walletData?.accountName || '—';
+    const accountNumber = walletData?.accountNumber || '—';
+    const bankName = walletData?.bankName || '—';
 
     const handleCopy = () => {
         navigator.clipboard.writeText(accountNumber);

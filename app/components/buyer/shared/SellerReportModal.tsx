@@ -57,7 +57,7 @@ export default function SellerReportModal({ isOpen, onClose }: SellerReportModal
                                         value={reason}
                                         onChange={(e) => setReason(e.target.value)}
                                         required
-                                        className="w-full p-3 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700 focus:outline-none focus:border-[#144E42] focus:ring-1 focus:ring-[#144E42] appearance-none"
+                                        className="select-chevron w-full appearance-none rounded-lg border border-gray-200 bg-gray-50 py-3 pl-3 pr-10 text-sm text-gray-700 focus:border-[#144E42] focus:outline-none focus:ring-1 focus:ring-[#144E42]"
                                     >
                                         <option value="">Select a Reason</option>
                                         <option value="fraud">Fraudulent Activity</option>
@@ -65,11 +65,6 @@ export default function SellerReportModal({ isOpen, onClose }: SellerReportModal
                                         <option value="spam">Spam</option>
                                         <option value="other">Other</option>
                                     </select>
-                                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                                        </svg>
-                                    </div>
                                 </div>
                             </div>
 

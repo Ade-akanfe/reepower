@@ -1,11 +1,12 @@
 export interface Order {
     id: string;
     requestId: string;
+    orderNumber: string;
     sellerName: string;
     material: string;
     finalPrice: string;
     dateCreated: string;
-    transType: "Request" | "Direct";
+    transType: string;
     qty: string;
-    status: "Active" | "Completed" | "Pending";
+    status: string;
 }

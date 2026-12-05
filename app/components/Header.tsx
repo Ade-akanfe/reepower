@@ -61,18 +61,11 @@ export default function Header({ bgClass = bgClassVal }: HeaderProps) {
               About Us
             </Link>
             <Link
-              href="/sellers"
+              href="/marketplace"
               className={`hidden xl:block text-sm xl:text-base font-parkinsans font-semibold hover:text-green-400 transition-colors ${bgClass === bgClassVal ? "text-white" : "text-[#144E42]"
                 }`}
             >
-              Seller&apos;s Marketplace
-            </Link>
-            <Link
-              href="/buyers"
-              className={`hidden xl:block text-sm xl:text-base font-parkinsans font-semibold hover:text-green-400 transition-colors ${bgClass === bgClassVal ? "text-white" : "text-[#144E42]"
-                }`}
-            >
-              Buyer&apos;s Marketplace
+              Marketplace
             </Link>
             <Link
               href="/faqs"
@@ -196,18 +189,11 @@ export default function Header({ bgClass = bgClassVal }: HeaderProps) {
               About Us
             </Link>
             <Link
-              href="/sellers"
+              href="/marketplace"
               onClick={closeMenu}
               className="text-white text-lg font-parkinsans font-semibold hover:text-green-400 transition-colors"
             >
-              Seller&apos;s Marketplace
-            </Link>
-            <Link
-              href="/buyers"
-              onClick={closeMenu}
-              className="text-white text-lg font-parkinsans font-semibold hover:text-green-400 transition-colors"
-            >
-              Buyer&apos;s Marketplace
+              Marketplace
             </Link>
             <Link
               href="/faqs"

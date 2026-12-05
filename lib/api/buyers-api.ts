@@ -2,42 +2,81 @@ import { apiClient } from '../api-client';
 
 export interface BuyerDashboardStats {
     active_requests: number;
+    total_requests: number;
     new_offer_received: number;
+    ongoing_orders: number;
     completed_orders: number;
+    total_spent: number;
+}
+
+export interface DashboardChartPoint {
+    day?: string;
+    date?: string;
+    amount?: number;
+    value?: number;
+}
+
+export interface DashboardRecord {
+    [key: string]: unknown;
 }
 
 export interface RecentOrder {
-    id?: string;
+    id?: string | number;
     seller_name?: string;
+    sellerName?: string;
     material?: string;
     final_price?: string;
+    finalPrice?: string;
     date_created?: string;
+    dateCreated?: string;
     trans_type?: string;
+    transType?: string;
     qty?: string;
     status?: string;
 }
 
 export interface RecentRequest {
-    id?: string;
+    id?: string | number;
+    request_id?: string;
+    material_type?: string;
     commodity_type?: string;
-    qty?: string;
-    budget?: string;
+    quantity_needed?: number;
+    qty_needed?: number;
+    qty_available?: number;
+    min_price_per_kg?: string | number;
+    max_price_per_kg?: string | number;
+    preferred_quantity?: number;
+    location?: string;
+    preferred_location?: string;
+    qty?: string | number;
+    budget?: string | number;
+    image?: string | null;
+    images?: string[];
+    created_at?: string;
     date_created?: string;
-    offers?: number;
+    offers?: number | null;
 }
 
 export interface RecentActivityItem {
-    id?: number;
+    id?: string | number;
     type?: string;
     message?: string;
     time?: string;
     icon?: string;
+    created_at?: string;
+    date?: string;
 }
 
 export interface BuyerDashboardData {
     stats: BuyerDashboardStats;
+    available_materials: DashboardRecord[];
+    charts: {
+        spending_tracker: DashboardChartPoint[];
+        weekly_purchase_trend: DashboardChartPoint[];
+    };
+    my_requests: RecentRequest[];
+    recent_offers: DashboardRecord[];
     recent_orders: RecentOrder[];
-    recent_requests: RecentRequest[];
     recent_activity: RecentActivityItem[];
 }
 
@@ -54,8 +93,19 @@ export interface CreateBuyRequestPayload {
     max_price_per_kg: number;
     preferred_location: string;
     description: string;
-    image: string;
-    images?: string[];
+    images: string[];
+}
+
+export interface EditBuyRequestPayload {
+    material_type: string;
+    quantity_needed: number;
+    preferred_quantity: number;
+    min_price_per_kg: number;
+    max_price_per_kg: number;
+    preferred_location: string;
+    description: string;
+    images_to_delete: string;
+    images: File[];
 }
 
 export interface CreateBuyRequestResponse {
@@ -67,23 +117,60 @@ export interface CreateBuyRequestResponse {
     };
 }
 
+export interface BuyRequestImage {
+    id: number;
+    image_url: string;
+    is_primary: boolean;
+    sort_order: number;
+}
+
+export interface BuyRequestDetail {
+    id: number;
+    request_id?: string;
+    user_id: number;
+    type: string;
+    material_type: string;
+    qty_needed: number;
+    qty_available: number;
+    preferred_quantity: number;
+    min_price_per_kg: string | number;
+    max_price_per_kg: string | number;
+    preferred_location: string;
+    description: string;
+    created_at: string;
+    user?: {
+        id: number;
+        name: string;
+    };
+    images?: BuyRequestImage[];
+}
+
+export interface BuyRequestDetailResponse {
+    success: boolean;
+    message?: string;
+    data?: BuyRequestDetail;
+}
+
 export interface BuyRequestItem {
     id: number;
-    request_id: string; // "BR-20260115-288"
+    request_id?: string;
     material_type: string;
     qty_needed: number;
     preferred_quantity: number;
     min_price_per_kg: string;
-    max_price_per_kg: string; // "999.00"
+    max_price_per_kg: string;
     preferred_location: string;
     description: string;
-    image: string; // "https://..."
+    images: string[];
+    qty_available: number;
+    type: string;
+    user?: {
+        id: number;
+        name: string;
+    };
     user_id: number;
-    created_by: number;
     created_at: string;
-    updatedAt: string;
-    offers?: number; // Kept as optional if not always present or computed frontend side, though sample implies it might not be in the root object or needs check. The sample didn't show 'offers', but the interface had it. I'll keep it optional.
-    // Derived/Frontend fields that might be needed or mapped later
+    offers?: number;
     status?: "Active" | "Fulfilled" | "Expired";
 }
 
@@ -123,8 +210,19 @@ export const buyersApi = {
     /**
      * Edit an existing buy request
      */
-    async editRequest(id: string, payload: CreateBuyRequestPayload): Promise<CreateBuyRequestResponse> {
-        return apiClient.put<CreateBuyRequestResponse>(`/api/buyers/edit-request/${id}`, payload);
+    async editRequest(id: string, payload: EditBuyRequestPayload): Promise<CreateBuyRequestResponse> {
+        const formData = new FormData();
+        formData.append('material_type', payload.material_type);
+        formData.append('quantity_needed', String(payload.quantity_needed));
+        formData.append('preferred_quantity', String(payload.preferred_quantity));
+        formData.append('min_price_per_kg', String(payload.min_price_per_kg));
+        formData.append('max_price_per_kg', String(payload.max_price_per_kg));
+        formData.append('preferred_location', payload.preferred_location);
+        formData.append('description', payload.description);
+        formData.append('images_to_delete', payload.images_to_delete);
+        payload.images.forEach((image) => formData.append('images', image));
+
+        return apiClient.putFormData<CreateBuyRequestResponse>(`/api/buyers/edit-request/${id}`, formData);
     },
 
     /**
@@ -146,8 +244,8 @@ export const buyersApi = {
     /**
      * Get a single buy request
      */
-    async getRequest(id: string): Promise<CreateBuyRequestResponse> {
-        return apiClient.get<CreateBuyRequestResponse>(`/api/buyers/requests/${id}`);
+    async getRequest(id: string): Promise<BuyRequestDetailResponse> {
+        return apiClient.get<BuyRequestDetailResponse>(`/api/buyers/requests/${id}`);
     },
 
     /**

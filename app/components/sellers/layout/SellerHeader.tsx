@@ -2,14 +2,65 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useState } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useCurrentUser } from "@/hooks/use-auth";
 import { logout } from "@/lib/auth";
+import NotificationBell from "@/app/components/shared/NotificationBell";
+
+interface HeaderUser {
+    name?: string;
+    username?: string;
+    email?: string;
+    lga?: string;
+    state?: string;
+    address?: string;
+}
+
+function readStoredUser(): HeaderUser | null {
+    try {
+        const userData = window.localStorage.getItem("user_data");
+        const user: unknown = userData ? JSON.parse(userData) : null;
+        return user && typeof user === "object" ? user as HeaderUser : null;
+    } catch {
+        return null;
+    }
+}
+
+function getNameInitials(name?: string, username?: string): string {
+    const words = (name || username || "").trim().split(/\s+/).filter(Boolean);
+    if (words.length > 1) {
+        return `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase();
+    }
+    return words[0]?.slice(0, 2).toUpperCase() || "SE";
+}
 
 export default function SellerHeader() {
     const [searchQuery, setSearchQuery] = useState("");
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
     const pathname = usePathname();
+    const router = useRouter();
+    const { data: userData } = useCurrentUser();
+    const storedUser = useMemo(() => readStoredUser(), []);
+    const currentUser = userData?.user ?? storedUser;
+    const locationLabel = (() => {
+        const lga = currentUser?.lga?.trim();
+        const state = currentUser?.state?.trim();
+        const address = currentUser?.address?.trim();
+        return lga && state ? `${lga}, ${state}` : state || address || "Your location";
+    })();
+
+    useEffect(() => {
+        if (!isProfileMenuOpen) return;
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setIsProfileMenuOpen(false);
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [isProfileMenuOpen]);
 
     const navItems = [
         {
@@ -33,8 +84,8 @@ export default function SellerHeader() {
             ),
         },
         {
-            name: "Seller's Marketplace",
-            path: "/sellers",
+            name: "Marketplace",
+            path: "/marketplace",
             icon: (
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -48,6 +99,46 @@ export default function SellerHeader() {
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         d="M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 003.75-.615A2.993 2.993 0 009.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 002.25 1.016c.896 0 1.7-.393 2.25-1.016a3.001 3.001 0 003.75.614m-16.5 0a3.004 3.004 0 01-.621-4.72L4.318 3.44A1.5 1.5 0 015.378 3h13.243a1.5 1.5 0 011.06.44l1.19 1.189a3 3 0 01-.621 4.72m-13.5 8.65h3.75a.75.75 0 00.75-.75V13.5a.75.75 0 00-.75-.75H6.75a.75.75 0 00-.75.75v3.75c0 .415.336.75.75.75z"
+                    />
+                </svg>
+            ),
+        },
+        {
+            name: "My Inventory",
+            path: "/sellers/inventory",
+            icon: (
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={1.5}
+                    stroke="currentColor"
+                    className="w-5 h-5"
+                >
+                    <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M3 7.5h18l-1.5 13.5h-15L3 7.5zm3 0L8 3h8l2 4.5M9 11v5m6-5v5"
+                    />
+                </svg>
+            ),
+        },
+        {
+            name: "My Offers",
+            path: "/sellers/offers",
+            icon: (
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={1.5}
+                    stroke="currentColor"
+                    className="w-5 h-5"
+                >
+                    <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"
                     />
                 </svg>
             ),
@@ -68,26 +159,6 @@ export default function SellerHeader() {
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"
-                    />
-                </svg>
-            ),
-        },
-        {
-            name: "My Offers on Requests",
-            path: "/sellers/offers",
-            icon: (
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    strokeWidth={1.5}
-                    stroke="currentColor"
-                    className="w-5 h-5"
-                >
-                    <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25zM6.75 12h.008v.008H6.75V12zm0 3h.008v.008H6.75V15zm0 3h.008v.008H6.75V18z"
                     />
                 </svg>
             ),
@@ -189,7 +260,11 @@ export default function SellerHeader() {
                         {/* Right Section - Location, Messages, User */}
                         <div className="flex items-center gap-2 md:gap-4">
                             {/* Location - Hidden on small screens */}
-                            <button className="hidden lg:flex items-center gap-2 px-3 py-[18px] rounded-xl bg-[#FFFFFF] transition-colors">
+                            <button
+                                type="button"
+                                className="hidden lg:flex items-center gap-2 pl-3 pr-4 py-[18px] rounded-xl bg-[#FFFFFF] transition-colors"
+                                aria-label="Current location"
+                            >
                                 <svg
                                     xmlns="http://www.w3.org/2000/svg"
                                     viewBox="0 0 24 24"
@@ -201,8 +276,8 @@ export default function SellerHeader() {
                                     />
                                     <circle cx="12" cy="9" r="2.5" fill="white" />
                                 </svg>
-                                <span className="text-sm font-parkinsans font-semibold text-[#282828]">
-                                    Lagos, Ikeja
+                                <span className="text-sm font-parkinsans font-semibold text-[#282828] max-w-[180px] truncate">
+                                    {locationLabel}
                                 </span>
                                 <svg
                                     xmlns="http://www.w3.org/2000/svg"
@@ -220,58 +295,82 @@ export default function SellerHeader() {
                                 </svg>
                             </button>
 
-                            {/* Messages */}
-                            <button className="relative px-3 md:px-5 py-[18px] rounded-xl bg-[#FFFFFF] transition-colors flex gap-2 md:gap-4">
-                                <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    strokeWidth={1.5}
-                                    stroke="currentColor"
-                                    className="w-5 h-5 md:w-6 md:h-6 text-[#144E42]"
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"
-                                    />
-                                </svg>
-                                <span className="text-[#144E42] text-sm md:text-base">6</span>
-                            </button>
+                            <NotificationBell role="seller" />
 
                             {/* User Profile */}
-                            <button className="flex items-center px-3 md:px-5 py-[15px] rounded-xl bg-[#FFFFFF] transition-colors gap-2 md:gap-4">
-                                <div className="w-7 h-7 md:w-9 md:h-9 rounded-full bg-[#144E42] flex items-center justify-center">
+                            <div className="relative">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsProfileMenuOpen((open) => !open)}
+                                    aria-expanded={isProfileMenuOpen}
+                                    aria-label="Open profile menu"
+                                    className="flex items-center gap-2 rounded-xl bg-[#FFFFFF] py-[15px] pl-3 pr-4 transition-colors hover:shadow-md md:gap-4 md:px-5"
+                                >
+                                    <div className="w-7 h-7 md:w-9 md:h-9 rounded-full bg-[#144E42] flex items-center justify-center text-white font-bold text-[10px] md:text-sm">
+                                        {currentUser ? getNameInitials(currentUser.name, currentUser.username) : "SE"}
+                                    </div>
                                     <svg
                                         xmlns="http://www.w3.org/2000/svg"
                                         fill="none"
                                         viewBox="0 0 24 24"
                                         strokeWidth={1.5}
                                         stroke="currentColor"
-                                        className="w-4 h-4 md:w-5 md:h-5 text-white"
+                                        className={`hidden md:block w-4 h-4 text-[#144E42] transition-transform ${isProfileMenuOpen ? "rotate-180" : ""}`}
                                     >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"
-                                        />
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
                                     </svg>
-                                </div>
-                                <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    strokeWidth={1.5}
-                                    stroke="currentColor"
-                                    className="hidden md:block w-4 h-4 text-[#144E42]"
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        d="M19.5 8.25l-7.5 7.5-7.5-7.5"
-                                    />
-                                </svg>
-                            </button>
+                                </button>
+
+                                {isProfileMenuOpen && (
+                                    <div className="absolute right-0 mt-2 w-56 rounded-xl border border-gray-100 bg-white py-2 shadow-lg z-50">
+                                        <div className="border-b border-gray-100 px-4 py-3">
+                                            <p className="text-sm text-gray-500">Active User</p>
+                                            <p className="truncate text-sm font-bold text-[#144E42]">
+                                                {currentUser?.name || currentUser?.username || "Seller"}
+                                            </p>
+                                            <p className="truncate text-xs text-gray-400">{currentUser?.email || ""}</p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setIsProfileMenuOpen(false);
+                                                router.push("/sellers/profile");
+                                            }}
+                                            className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-[#144E42] transition-colors hover:bg-[#F1F8EB]"
+                                        >
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-4 w-4">
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.25a7.5 7.5 0 0115 0" />
+                                            </svg>
+                                            <span className="font-medium">Profile</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setIsProfileMenuOpen(false);
+                                                setIsSidebarOpen(false);
+                                                localStorage.setItem("user_type", "buyer");
+                                                router.push("/buyers/dashboard");
+                                            }}
+                                            className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-[#144E42] transition-colors hover:bg-[#F1F8EB]"
+                                        >
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-4 w-4">
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 7.5h11.25m0 0L15 3.75m3.75 3.75L15 11.25M16.5 16.5H5.25m0 0L9 12.75M5.25 16.5L9 20.25" />
+                                            </svg>
+                                            <span className="font-medium">Switch to Buyer Account</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={logout}
+                                            className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 transition-colors hover:bg-red-50"
+                                        >
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-4 w-4">
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+                                            </svg>
+                                            <span className="font-medium">Sign Out</span>
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     </div>
 
@@ -386,7 +485,7 @@ export default function SellerHeader() {
                     <nav className="flex-1 overflow-y-auto p-4">
                         <div className="space-y-2">
                             {navItems.map((item) => {
-                                const isActive = pathname === item.path;
+                                const isActive = pathname === item.path || pathname.startsWith(`${item.path}/`);
                                 return (
                                     <Link
                                         key={item.path}

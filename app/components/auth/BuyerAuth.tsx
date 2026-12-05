@@ -1,10 +1,13 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import AuthForm, { userType } from "./AuthForm";
 import { useLogin, useVerifyEmail, useResendVerification } from "@/hooks/use-auth";
 import { toast } from "sonner";
+import { getLoginToken, getLoginUser, getMarketplaceRedirect } from "@/lib/auth";
+import { clearAuthToken, setAuthToken } from "@/lib/cookies";
 
 let USER_TYPE = userType.buyer;
 
@@ -12,6 +15,7 @@ const BuyerAuth = () => {
   const pathname = usePathname();
   const [isLogin, setIsLogin] = useState(pathname !== "/signup");
   const router = useRouter();
+  const queryClient = useQueryClient();
   const loginMutation = useLogin();
   const verifyEmailMutation = useVerifyEmail();
   const resendVerificationMutation = useResendVerification();
@@ -65,23 +69,27 @@ const BuyerAuth = () => {
 
     loginMutation.mutate(payload, {
       onSuccess: (data) => {
-        toast.success(data.message || "Login successful!");
-        // Store token if provided
-        if (data.token) {
-          // Import and use setAuthToken from cookies utility
-          const { setAuthToken } = require('@/lib/cookies');
-          setAuthToken(data.token);
+        const token = getLoginToken(data);
+        localStorage.removeItem("user_data");
+        if (!token) {
+          clearAuthToken();
+          toast.error("Login response did not contain a valid session. Please try again.");
+          return;
         }
-        // Store user data if provided
-        if (data.user) {
-          localStorage.setItem("user_data", JSON.stringify(data.user));
-        }
-        // Store user type
-        localStorage.setItem("user_type", "buyer");
 
-        // Refresh router to update server components with new cookie
+        clearAuthToken();
+        setAuthToken(token);
+        const user = getLoginUser(data);
+        if (user) localStorage.setItem("user_data", JSON.stringify(user));
+        localStorage.setItem("user_type", "buyer");
+        queryClient.removeQueries();
+        toast.success(data.message || "Login successful!");
+
         router.refresh();
-        router.replace("/buyers");
+        router.replace(
+          getMarketplaceRedirect(new URLSearchParams(window.location.search).get("redirect"))
+            ?? "/buyers/dashboard",
+        );
       },
       onError: (error) => {
         const msg = error.getFullMessage() || "";

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import LoadingDots from "../../shared/LoadingDots";
+import { useWallet } from "../../../context/WalletContext";
 
 interface FundWalletModalProps {
     isOpen: boolean;
@@ -10,10 +11,15 @@ type Step = "amount" | "method" | "details" | "processing" | "success";
 type PaymentMethod = "card" | "bank" | null;
 
 export default function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
+    const { walletData } = useWallet();
     const [step, setStep] = useState<Step>("amount");
     const [amount, setAmount] = useState("");
     const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(null);
     const [isCopied, setIsCopied] = useState(false);
+
+    const accountNumber = walletData?.accountNumber || '—';
+    const accountName = walletData?.accountName || '—';
+    const bankName = walletData?.bankName || '—';
 
     // Reset state when modal closes
     useEffect(() => {
@@ -52,7 +58,7 @@ export default function FundWalletModal({ isOpen, onClose }: FundWalletModalProp
     };
 
     const handleCopy = () => {
-        navigator.clipboard.writeText("1234567890");
+        navigator.clipboard.writeText(accountNumber);
         setIsCopied(true);
         setTimeout(() => setIsCopied(false), 2000);
     };
@@ -244,12 +250,12 @@ export default function FundWalletModal({ isOpen, onClose }: FundWalletModalProp
                             <div className="bg-gray-50 p-6 rounded-xl border border-gray-200 space-y-4">
                                 <div className="flex justify-between items-center">
                                     <span className="text-gray-500 font-parkinsans">Bank Name</span>
-                                    <span className="font-bold text-[#144E42] font-parkinsans">Arecyl Bank</span>
+                                    <span className="font-bold text-[#144E42] font-parkinsans">{bankName}</span>
                                 </div>
                                 <div className="flex justify-between items-center">
                                     <span className="text-gray-500 font-parkinsans">Account Number</span>
                                     <div className="flex items-center gap-2">
-                                        <span className="font-bold text-[#144E42] font-parkinsans text-xl">1234567890</span>
+                                        <span className="font-bold text-[#144E42] font-parkinsans text-xl">{accountNumber}</span>
                                         <button
                                             onClick={handleCopy}
                                             className="text-[#144E42] hover:text-[#0e3a31] relative group"
@@ -272,7 +278,7 @@ export default function FundWalletModal({ isOpen, onClose }: FundWalletModalProp
                                 </div>
                                 <div className="flex justify-between items-center">
                                     <span className="text-gray-500 font-parkinsans">Account Name</span>
-                                    <span className="font-bold text-[#144E42] font-parkinsans">Arecyl Wallet Funding</span>
+                                    <span className="font-bold text-[#144E42] font-parkinsans">{accountName}</span>
                                 </div>
                             </div>
 

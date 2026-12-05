@@ -1,25 +1,10 @@
-import React from "react";
-import { useWallet } from "@/app/context/WalletContext";
+import { useCurrentUser } from "@/hooks/use-auth";
 
 export default function DashboardHeader() {
-    const { walletData } = useWallet();
-    const [name, setName] = React.useState("User");
+    const { data: userData } = useCurrentUser();
     const currentTime = new Date().getHours();
     const greeting = currentTime < 12 ? "Good Morning" : currentTime < 18 ? "Good Afternoon" : "Good Evening";
-
-    React.useEffect(() => {
-        const userData = localStorage.getItem("user_data");
-        if (userData) {
-            try {
-                const parsed = JSON.parse(userData);
-                if (parsed && parsed.name) {
-                    setName(parsed.name);
-                }
-            } catch (e) {
-                console.error("Failed to parse user data", e);
-            }
-        }
-    }, []);
+    const name = userData?.user?.name || userData?.user?.username || "Buyer";
 
     return (
         <div className="mb-6">

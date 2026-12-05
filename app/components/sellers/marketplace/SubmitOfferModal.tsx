@@ -1,265 +1,309 @@
 "use client";
 
-import React, { useState } from "react";
 import Image from "next/image";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { ApiError } from "@/lib/api-client";
+import { SellerInventoryItem } from "@/lib/api/sellers-api";
+import { MarketplaceListing } from "@/lib/api/marketplace-api";
+import { offersApi } from "@/lib/api/offers-api";
+import ListingImageGallery from "@/app/components/marketplace/ListingImageGallery";
+import { getListingImage } from "./listing-utils";
 
-interface BuyerRequest {
-    id: string;
-    location: string;
-    productName: string;
-    quantityNeeded: string;
-    pricePerKg: string;
-    image: string;
-}
+type OfferListing = SellerInventoryItem | MarketplaceListing;
 
 interface SubmitOfferModalProps {
     isOpen: boolean;
     onClose: () => void;
-    request: BuyerRequest | null;
+    onSubmitted?: () => void;
+    listing: OfferListing | null;
 }
 
 type ModalStep = "form" | "confirm" | "loading" | "success";
 
-export default function SubmitOfferModal({ isOpen, onClose, request }: SubmitOfferModalProps) {
+function getErrorMessage(error: unknown): string {
+    if (error instanceof ApiError) return error.getFullMessage();
+    return error instanceof Error ? error.message : "Unable to submit your offer.";
+}
+
+function getListingPrice(listing: OfferListing): string {
+    if (listing.price_display && listing.price_display !== "string") return listing.price_display;
+    return `₦${Number(listing.min_price_per_kg).toLocaleString()} - ₦${Number(listing.max_price_per_kg).toLocaleString()}/kg`;
+}
+
+function getOfferQuantityLimit(listing: OfferListing): number {
+    return "quantity" in listing ? listing.quantity : listing.quantity_available;
+}
+
+export default function SubmitOfferModal({ isOpen, onClose, onSubmitted, listing }: SubmitOfferModalProps) {
     const [step, setStep] = useState<ModalStep>("form");
-    const [formData, setFormData] = useState({
-        availableQuantity: "",
-        offerPrice: "",
-        description: "",
-        images: [] as File[],
-    });
+    const [offerQuantity, setOfferQuantity] = useState("");
+    const [offerPrice, setOfferPrice] = useState("");
+    const [message, setMessage] = useState("");
+    const [successMessage, setSuccessMessage] = useState("");
 
-    if (!isOpen || !request) return null;
-
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        setStep("confirm");
-    };
-
-    const handleConfirm = () => {
-        setStep("loading");
-
-        // Simulate API call
-        setTimeout(() => {
-            setStep("success");
-        }, 2000);
-    };
-
-    const handleEdit = () => {
+    useEffect(() => {
+        if (!isOpen) return;
         setStep("form");
-    };
+        setOfferQuantity("");
+        setOfferPrice("");
+        setMessage("");
+        setSuccessMessage("");
+    }, [isOpen, listing?.id]);
+
+    if (!isOpen || !listing) return null;
+
+    const offerQuantityLimit = getOfferQuantityLimit(listing);
+    const quantityDescription = "type" in listing && listing.type === "BUY"
+        ? "requested by buyer"
+        : "available";
 
     const handleClose = () => {
+        if (step === "loading") return;
         setStep("form");
-        setFormData({ availableQuantity: "", offerPrice: "", description: "", images: [] });
+        setOfferQuantity("");
+        setOfferPrice("");
+        setMessage("");
+        setSuccessMessage("");
         onClose();
     };
 
-    const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files) {
-            const filesArray = Array.from(e.target.files);
-            setFormData({ ...formData, images: [...formData.images, ...filesArray] });
+    const handleReview = (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const quantity = Number(offerQuantity);
+        const price = Number(offerPrice);
+        if (!Number.isInteger(quantity) || quantity <= 0 || quantity > offerQuantityLimit) {
+            toast.error(`Offer quantity must be a whole number between 1 and ${offerQuantityLimit} kg.`);
+            return;
+        }
+        if (!Number.isFinite(price) || price <= 0) {
+            toast.error("Offer price must be greater than zero.");
+            return;
+        }
+        setStep("confirm");
+    };
+
+    const handleConfirm = async () => {
+        const listingId = Number(listing.id);
+        if (!Number.isSafeInteger(listingId)) {
+            toast.error("This listing has an invalid ID and cannot receive offers.");
+            return;
+        }
+
+        setStep("loading");
+        try {
+            const response = await offersApi.createOffer({
+                listing_id: listingId,
+                offer_price_per_kg: Number(offerPrice),
+                offer_quantity: Number(offerQuantity),
+                message: message.trim(),
+            });
+            if (!response.success) {
+                throw new Error(response.message || "Unable to submit your offer.");
+            }
+            setSuccessMessage(response.message || `Your offer for ${listing.material_type} was submitted.`);
+            setStep("success");
+            onSubmitted?.();
+            toast.success(response.message || "Offer submitted successfully.");
+        } catch (error) {
+            toast.error(getErrorMessage(error));
+            setStep("confirm");
         }
     };
 
+    const listingImage = getListingImage(listing);
+
     return (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl max-w-xl w-full px-12 py-8 relative max-h-[90vh] overflow-y-auto ">
-                {/* Close Button */}
+        <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="submit-offer-title"
+            onClick={handleClose}
+        >
+            <div
+                className="modal-scrollbar relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl bg-white px-6 py-8 shadow-xl sm:px-12"
+                onClick={(event) => event.stopPropagation()}
+            >
                 {step !== "loading" && (
                     <button
+                        type="button"
                         onClick={handleClose}
-                        className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 z-10"
+                        aria-label="Close offer dialog"
+                        className="absolute right-4 top-4 z-10 text-gray-400 hover:text-gray-600"
                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-6 w-6">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
                     </button>
                 )}
 
-                {/* Form Step */}
                 {step === "form" && (
                     <>
-                        <h2 className="text-xl font-bold text-black font-parkinsans mb-6 text-center">
-                            Submit Offer
+                        <h2 id="submit-offer-title" className="mb-6 text-center text-xl font-bold text-black font-parkinsans">
+                            Make an Offer
                         </h2>
-
-                        {/* Product Image */}
-                        <div className="relative h-40 bg-gray-100 rounded-lg overflow-hidden mb-4">
-                            <Image
-                                src={request.image}
-                                alt={request.productName}
-                                fill
-                                className="object-cover"
+                        <div className="mb-4">
+                            <ListingImageGallery
+                                listingId={listing.id}
+                                images={listing.images}
+                                primaryImage={listing.primary_image}
+                                alt={listing.material_type}
                             />
                         </div>
-
-                        {/* Product Details */}
                         <div className="mb-6">
-                            <div className="flex items-start justify-between mb-2">
+                            <div className="mb-2 flex items-start justify-between gap-4">
                                 <div>
-                                    <h3 className="text-base font-bold text-black font-parkinsans">
-                                        {request.productName}
-                                    </h3>
+                                    <h3 className="text-base font-bold text-black font-parkinsans">{listing.material_type}</h3>
                                     <p className="text-sm text-gray-600 font-parkinsans">
-                                        {request.quantityNeeded}
+                                        {Number(offerQuantityLimit).toLocaleString()} kg {quantityDescription}
                                     </p>
                                 </div>
                                 <div className="text-right">
-                                    <div className="flex items-center gap-1 text-xs text-gray-600 mb-1">
-                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="w-3 h-3" fill="currentColor">
-                                            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" />
-                                            <circle cx="12" cy="9" r="2.5" fill="white" />
-                                        </svg>
-                                        <span className="font-parkinsans">{request.location}</span>
-                                    </div>
-                                    <p className="text-base font-bold text-black font-parkinsans">
-                                        {request.pricePerKg}
-                                    </p>
+                                    <p className="mb-1 text-xs text-gray-600 font-parkinsans">{listing.location}</p>
+                                    <p className="text-base font-bold text-black font-parkinsans">{getListingPrice(listing)}</p>
                                 </div>
                             </div>
+                            {listing.description && <p className="text-sm text-gray-600">{listing.description}</p>}
+                            <p className="mt-2 text-xs text-gray-400">{listing.listing_code}</p>
                         </div>
 
-                        <form onSubmit={handleSubmit} className="space-y-4 mb-5">
-                            {/* Available Quantity */}
+                        <form onSubmit={handleReview} className="mb-5 space-y-4">
                             <div>
-                                <label className="block text-sm font-semibold text-black font-parkinsans mb-2">
-                                    Available Quantity
+                                <label htmlFor="offer-quantity" className="mb-2 block text-sm font-semibold text-black font-parkinsans">
+                                    Offer Quantity (kg)
                                 </label>
                                 <input
-                                    type="text"
-                                    placeholder="500kg"
-                                    value={formData.availableQuantity}
-                                    onChange={(e) => setFormData({ ...formData, availableQuantity: e.target.value })}
+                                    id="offer-quantity"
+                                    type="number"
+                                    min="1"
+                                    max={offerQuantityLimit}
+                                    step="1"
+                                    value={offerQuantity}
+                                    onChange={(event) => setOfferQuantity(event.target.value)}
                                     required
-                                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#144E42] font-parkinsans text-sm placeholder:text-black/30 text-black/70"
+                                    placeholder="e.g. 500"
+                                    className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-black focus:outline-none focus:ring-2 focus:ring-[#144E42]"
+                                />
+                                <p className="mt-1 text-xs text-gray-500">
+                                    Maximum offer quantity: {Number(offerQuantityLimit).toLocaleString()} kg.
+                                </p>
+                            </div>
+                            <div>
+                                <label htmlFor="offer-price" className="mb-2 block text-sm font-semibold text-black font-parkinsans">
+                                    Offer Price per kg (₦)
+                                </label>
+                                <input
+                                    id="offer-price"
+                                    type="number"
+                                    min="0.01"
+                                    step="any"
+                                    value={offerPrice}
+                                    onChange={(event) => setOfferPrice(event.target.value)}
+                                    required
+                                    placeholder="e.g. 1,200"
+                                    className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-black focus:outline-none focus:ring-2 focus:ring-[#144E42]"
                                 />
                             </div>
-
-                            {/* Upload Offer Button */}
+                            <div>
+                                <label htmlFor="offer-message" className="mb-2 block text-sm font-semibold text-black font-parkinsans">
+                                    Message (optional)
+                                </label>
+                                <textarea
+                                    id="offer-message"
+                                    rows={3}
+                                    value={message}
+                                    onChange={(event) => setMessage(event.target.value)}
+                                    placeholder="Add a message about your offer."
+                                    className="w-full resize-y rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-black focus:outline-none focus:ring-2 focus:ring-[#144E42]"
+                                />
+                            </div>
                             <button
                                 type="submit"
-                                disabled={!formData.availableQuantity}
-                                className="w-full px-6 py-3 bg-[#B8EE7D] disabled:opacity-30 text-[#164E43] rounded-lg font-parkinsans font-semibold hover:bg-[#a8de6d] transition-colors"
+                                className="w-full rounded-lg bg-[#B8EE7D] px-6 py-3 font-semibold text-[#164E43] transition-colors hover:bg-[#a8de6d]"
                             >
-                                Upload Offer
+                                Review Offer
                             </button>
                         </form>
                     </>
                 )}
 
-                {/* Confirm Step */}
                 {step === "confirm" && (
                     <>
-                        <h2 className="text-xl font-bold text-black font-parkinsans mb-6 text-center">
+                        <h2 id="submit-offer-title" className="mb-6 text-center text-xl font-bold text-black font-parkinsans">
                             Confirm Offer
                         </h2>
-
-                        {/* Product Header */}
-                        <div className="flex items-start justify-between mb-6 pb-4 border-b border-gray-200">
+                        <div className="mb-6 flex items-start justify-between gap-4 border-b border-gray-200 pb-4">
                             <div>
-                                <h3 className="text-base font-bold text-black font-parkinsans">
-                                    {request.productName}
-                                </h3>
-                                <p className="text-sm text-gray-600 font-parkinsans">
-                                    {request.quantityNeeded}
+                                <h3 className="text-base font-bold text-black font-parkinsans">{listing.material_type}</h3>
+                                <p className="text-sm text-gray-600">{listing.location}</p>
+                                <p className="mt-1 text-sm text-gray-600">
+                                    {Number(offerQuantityLimit).toLocaleString()} kg {quantityDescription}
                                 </p>
                             </div>
-                            <div className="text-right">
-                                <div className="flex items-center gap-1 text-xs text-gray-600 mb-1">
-                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="w-3 h-3" fill="currentColor">
-                                        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" />
-                                        <circle cx="12" cy="9" r="2.5" fill="white" />
-                                    </svg>
-                                    <span className="font-parkinsans">{request.location}</span>
+                            {listingImage && (
+                                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-gray-100">
+                                    <Image src={listingImage} alt={listing.material_type} fill unoptimized className="object-cover" />
                                 </div>
-                                <p className="text-base font-bold text-black font-parkinsans">
-                                    {request.pricePerKg}
-                                </p>
-                            </div>
+                            )}
                         </div>
-
-                        {/* Details */}
-                        <div className="space-y-4 mb-6">
-                            <div className="flex justify-between">
-                                <span className="text-sm text-gray-600 font-parkinsans">Available Quantity</span>
-                                <span className="text-sm font-semibold text-black font-parkinsans">{formData.availableQuantity}</span>
+                        <dl className="mb-6 space-y-4">
+                            <div className="flex justify-between gap-4">
+                                <dt className="text-sm text-gray-600">Offer quantity</dt>
+                                <dd className="text-sm font-semibold text-black">{Number(offerQuantity).toLocaleString()} kg</dd>
                             </div>
-                            <div className="flex justify-between">
-                                <span className="text-sm text-gray-600 font-parkinsans">Preferred Offere price per kg</span>
-                                <span className="text-sm font-semibold text-black font-parkinsans">NGN 1,000/kg</span>
+                            <div className="flex justify-between gap-4">
+                                <dt className="text-sm text-gray-600">Offer price per kg</dt>
+                                <dd className="text-sm font-semibold text-black">₦{Number(offerPrice).toLocaleString()}</dd>
                             </div>
-                            <div className="flex justify-between">
-                                <span className="text-sm text-gray-600 font-parkinsans">Description:</span>
-                                <span className="text-sm text-black font-parkinsans">Package must be packe...</span>
+                            <div className="flex justify-between gap-4">
+                                <dt className="text-sm text-gray-600">Message</dt>
+                                <dd className="max-w-[65%] text-right text-sm text-black">{message.trim() || "No message"}</dd>
                             </div>
-
-                            {/* Uploaded Images */}
-                            <div>
-                                <p className="text-sm text-gray-600 font-parkinsans mb-2">Uploaded Images</p>
-                                <div className="flex gap-2">
-                                    {[1, 2, 3].map((i) => (
-                                        <div key={i} className="flex flex-col items-center">
-                                            <div className="w-16 h-16 bg-blue-100 rounded-lg flex items-center justify-center">
-                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-8 h-8 text-blue-600">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
-                                                </svg>
-                                            </div>
-                                            <span className="text-xs text-gray-600 mt-1">IMG {i}.JPG</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Buttons */}
+                        </dl>
                         <div className="space-y-3">
                             <button
+                                type="button"
                                 onClick={handleConfirm}
-                                className="w-full px-6 py-3 bg-[#B8EE7D] text-black rounded-lg font-parkinsans font-semibold hover:bg-[#a8de6d] transition-colors"
+                                className="w-full rounded-lg bg-[#B8EE7D] px-6 py-3 font-semibold text-black transition-colors hover:bg-[#a8de6d]"
                             >
-                                Confirm Offer
+                                Confirm and Submit Offer
                             </button>
                             <button
-                                onClick={handleEdit}
-                                className="w-full px-6 py-3 bg-white border-2 border-gray-300 text-black rounded-lg font-parkinsans font-semibold hover:bg-gray-50 transition-colors"
+                                type="button"
+                                onClick={() => setStep("form")}
+                                className="w-full rounded-lg border-2 border-gray-300 bg-white px-6 py-3 font-semibold text-black transition-colors hover:bg-gray-50"
                             >
-                                Edit
+                                Edit Offer
                             </button>
                         </div>
                     </>
                 )}
 
-                {/* Loading Step */}
                 {step === "loading" && (
-                    <div className="flex flex-col items-center justify-center min-h-[400px]">
-                        <div className="flex gap-2 mb-4">
-                            <div className="w-3 h-3 bg-[#144E42] rounded-full animate-bounce" style={{ animationDelay: "0ms" }}></div>
-                            <div className="w-3 h-3 bg-[#144E42] rounded-full animate-bounce" style={{ animationDelay: "150ms" }}></div>
-                            <div className="w-3 h-3 bg-[#144E42] rounded-full animate-bounce" style={{ animationDelay: "300ms" }}></div>
-                            <div className="w-3 h-3 bg-[#144E42] rounded-full animate-bounce" style={{ animationDelay: "450ms" }}></div>
+                    <div className="flex min-h-[300px] flex-col items-center justify-center">
+                        <div className="mb-4 flex gap-2">
+                            {[0, 150, 300].map((delay) => (
+                                <div key={delay} className="h-3 w-3 animate-bounce rounded-full bg-[#144E42]" style={{ animationDelay: `${delay}ms` }} />
+                            ))}
                         </div>
                         <p className="text-gray-600 font-parkinsans">Submitting your offer...</p>
                     </div>
                 )}
 
-                {/* Success Step */}
                 {step === "success" && (
-                    <div className="flex flex-col items-center justify-center py-12">
-                        <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-8 h-8 text-green-600">
+                    <div className="flex flex-col items-center justify-center py-12 text-center">
+                        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="h-8 w-8 text-green-600">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                             </svg>
                         </div>
-                        <h3 className="text-xl font-bold text-black font-parkinsans mb-2">
-                            Offer Submitted Successfully
-                        </h3>
-                        <p className="text-gray-600 font-parkinsans text-center mb-6">
-                            Your offer has been sent to the buyer
-                        </p>
+                        <h3 className="mb-2 text-xl font-bold text-black font-parkinsans">Offer Submitted Successfully</h3>
+                        <p className="mb-6 text-gray-600 font-parkinsans">{successMessage}</p>
                         <button
+                            type="button"
                             onClick={handleClose}
-                            className="px-8 py-3 bg-[#144E42] text-white rounded-lg font-parkinsans font-semibold hover:bg-[#1a6350] transition-colors"
+                            className="rounded-lg bg-[#144E42] px-8 py-3 font-semibold text-white transition-colors hover:bg-[#1a6350]"
                         >
                             OK
                         </button>

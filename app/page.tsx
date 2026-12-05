@@ -73,7 +73,7 @@ export default function Home() {
   ];
 
   return (
-    <main className="min-h-screen w-full bg-red-400">
+    <main className="min-h-screen w-full bg-white">
       <Header />
       <Hero />
       <Features />

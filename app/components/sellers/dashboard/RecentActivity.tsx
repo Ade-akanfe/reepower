@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 
 interface Activity {
-    id: number;
+    id: string | number;
     type: string;
     message: string;
     time: string;
@@ -25,7 +25,11 @@ export default function RecentActivity({ activities }: RecentActivityProps) {
                 </Link>
             </div>
             <div className="bg-[#F3F3F375] rounded-xl p-1 space-y-3">
-                {activities.map((activity) => (
+                {activities.length === 0 ? (
+                    <p className="rounded-lg bg-white px-4 py-5 text-sm text-gray-500">
+                        No recent activity
+                    </p>
+                ) : activities.map((activity) => (
                     <div key={activity.id} className="bg-white rounded-lg px-3 py-5 flex gap-3">
                         <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-lg shrink-0">
                             {activity.icon}

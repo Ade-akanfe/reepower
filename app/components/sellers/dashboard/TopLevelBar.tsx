@@ -1,9 +1,8 @@
 import React from "react";
-import Link from "next/link";
 
 interface LevelItem {
     name: string;
-    category: string;
+    details: string;
     percentage: number;
 }
 
@@ -16,21 +15,20 @@ export default function TopLevelBar({ items }: TopLevelBarProps) {
         <div className="col-span-1 bg-white rounded-xl border border-gray-200 p-6">
             <div className="flex items-center justify-between mb-6">
                 <h2 className="text-lg font-bold text-black font-parkinsans">
-                    Top 3 Most Level Bar
+                    Top Stock Levels
                 </h2>
-                <Link href="#" className="text-sm text-[#144E42] font-semibold hover:underline">
-                    See All
-                </Link>
             </div>
             <div className="space-y-6">
-                {items.map((item, index) => (
+                {items.length === 0 ? (
+                    <p className="text-sm text-gray-500">No stock level data available</p>
+                ) : items.map((item, index) => (
                     <div key={index}>
                         <div className="flex items-center justify-between mb-2">
                             <div>
                                 <p className="text-sm font-semibold text-black font-parkinsans">
                                     {item.name}
                                 </p>
-                                <p className="text-xs text-gray-500">{item.category}</p>
+                                <p className="text-xs text-gray-500">{item.details}</p>
                             </div>
                             <span className="text-sm font-semibold text-[#144E42]">
                                 {item.percentage}%

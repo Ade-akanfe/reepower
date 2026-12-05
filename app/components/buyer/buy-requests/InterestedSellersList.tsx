@@ -10,7 +10,12 @@ export interface Seller {
     price: string;
     unitPrice: string;
     image: string;
-    rating: number;
+    businessName?: string | null;
+    materialType: string;
+    offerQuantity: number;
+    totalAmount: string;
+    totalAmountValue: number;
+    actions: string[];
 }
 
 interface InterestedSellersListProps {
@@ -31,14 +36,21 @@ export default function InterestedSellersList({
                     key={seller.id}
                     className="bg-white border border-gray-100 rounded-xl p-4 flex flex-col sm:flex-row gap-4 shadow-sm hover:shadow-md transition-shadow"
                 >
-                    {/* Seller Image */}
                     <div className="relative w-full sm:w-40 h-40 shrink-0 rounded-lg overflow-hidden bg-gray-100">
-                        <Image
-                            src={seller.image}
-                            alt={seller.name}
-                            fill
-                            className="object-cover"
-                        />
+                        {seller.image ? (
+                            <Image
+                                src={seller.image}
+                                alt={`${seller.name}'s request`}
+                                fill
+                                unoptimized
+                                className="object-cover"
+                                sizes="(max-width: 640px) 100vw, 160px"
+                            />
+                        ) : (
+                            <div className="flex h-full items-center justify-center px-3 text-center text-sm font-medium text-gray-500">
+                                Buy request
+                            </div>
+                        )}
                     </div>
 
                     {/* Content */}
@@ -60,18 +72,25 @@ export default function InterestedSellersList({
                                     </svg>
                                     {seller.location}
                                 </div>
-                                <div className="flex justify-between w-full">
-                                    <div className="w-1/2">
+                                <div className="flex w-full flex-col justify-between gap-3 sm:flex-row">
+                                    <div>
                                         <h3 className="font-semibold text-black font-parkinsans text-xl">
                                             {seller.name}
                                         </h3>
-                                        <p className="text-base text-[#424242] mt-1">
-                                            {seller.description}
-                                        </p>
+                                        <p className="mt-1 text-sm text-gray-600">{seller.materialType}</p>
+                                        {seller.businessName && (
+                                            <p className="mt-1 text-sm text-gray-600">{seller.businessName}</p>
+                                        )}
+                                        {seller.description && (
+                                            <p className="mt-2 text-sm text-[#424242]">{seller.description}</p>
+                                        )}
                                     </div>
-                                    <div className="w-1/2 flex justify-end flex-col item-end">
-                                        <p className="font-semibold text-black text-xl text-right">{seller.price}/{seller.unitPrice} </p>
-                                        <p className="text-base text-[#424242] mt-1 text-right">NGN 50/KG</p>
+                                    <div className="text-left sm:text-right">
+                                        <p className="font-semibold text-black text-xl">{seller.price}/{seller.unitPrice}</p>
+                                        <p className="mt-1 text-sm text-[#424242]">
+                                            {seller.offerQuantity.toLocaleString()} kg offered
+                                        </p>
+                                        <p className="text-sm text-[#424242]">{seller.totalAmount} total</p>
                                     </div>
                                 </div>
                             </div>
@@ -87,12 +106,14 @@ export default function InterestedSellersList({
                             >
                                 Seller's Details
                             </button>
-                            <button
-                                onClick={() => onAcceptOffer(seller)}
-                                className="flex-1 py-2.5 bg-[#144E42] text-white font-medium rounded-lg text-sm hover:bg-[#0e3a31] transition-colors font-parkinsans"
-                            >
-                                Accept Offer
-                            </button>
+                            {seller.actions.includes("accept") && (
+                                <button
+                                    onClick={() => onAcceptOffer(seller)}
+                                    className="flex-1 py-2.5 bg-[#144E42] text-white font-medium rounded-lg text-sm hover:bg-[#0e3a31] transition-colors font-parkinsans"
+                                >
+                                    Accept Offer
+                                </button>
+                            )}
                         </div>
                     </div>
                 </div>

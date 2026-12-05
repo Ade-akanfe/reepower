@@ -2,11 +2,12 @@ import React from "react";
 import Link from "next/link";
 
 interface Offer {
+    id?: string | number;
     headerRequest: string;
     buyerLocation: string;
     buyerOffer: string;
     myOfferPrice: string;
-    indianDeal: string;
+    submitted: string;
     status: string;
 }
 
@@ -38,16 +39,16 @@ export default function RecentOffersTable({ offers }: RecentOffersTableProps) {
                                 Header/Request
                             </th>
                             <th className="px-6 py-3 text-left text-sm font-semibold text-black font-parkinsans">
-                                Buyer's Location
+                                Buyer&apos;s Location
                             </th>
                             <th className="px-6 py-3 text-left text-sm font-semibold text-black font-parkinsans">
-                                Buyer's Offer
+                                Buyer&apos;s Offer
                             </th>
                             <th className="px-6 py-3 text-left text-sm font-semibold text-black font-parkinsans">
                                 My Offer Price
                             </th>
                             <th className="px-6 py-3 text-left text-sm font-semibold text-black font-parkinsans">
-                                Indian Deal
+                                Submitted
                             </th>
                             <th className="px-6 py-3 text-left text-sm font-semibold text-black font-parkinsans">
                                 Status
@@ -58,8 +59,14 @@ export default function RecentOffersTable({ offers }: RecentOffersTableProps) {
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
-                        {offers.map((offer, index) => (
-                            <tr key={index} className="hover:bg-gray-50 transition-colors">
+                        {offers.length === 0 ? (
+                            <tr>
+                                <td colSpan={7} className="px-6 py-6 text-center text-sm text-gray-500">
+                                    No recent offers yet
+                                </td>
+                            </tr>
+                        ) : offers.map((offer, index) => (
+                            <tr key={offer.id ?? index} className="hover:bg-gray-50 transition-colors">
                                 <td className="px-6 py-4 text-sm text-black font-parkinsans">
                                     {offer.headerRequest}
                                 </td>
@@ -73,7 +80,7 @@ export default function RecentOffersTable({ offers }: RecentOffersTableProps) {
                                     {offer.myOfferPrice}
                                 </td>
                                 <td className="px-6 py-4 text-sm text-black font-parkinsans">
-                                    {offer.indianDeal}
+                                    {offer.submitted}
                                 </td>
                                 <td className="px-6 py-4 text-sm">
                                     <span className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">

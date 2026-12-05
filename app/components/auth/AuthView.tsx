@@ -1,19 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import AuthLayout from "./AuthLayout";
 import BuyerAuth from "./BuyerAuth";
 import SellerAuth from "./SellerAuth";
+import { getMarketplaceLoginRole, getMarketplaceRedirect } from "@/lib/auth";
 
-export default function AuthView() {
+function AuthViewContent() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const marketplaceLoginRole = getMarketplaceLoginRole(searchParams.get("redirect"));
   const [isLogin, setIsLogin] = useState(pathname !== "/signup");
-  const [userType, setUserType] = useState<"seller" | "buyer" | null>(null);
-
+  const [userType, setUserType] = useState<"seller" | "buyer" | null>(marketplaceLoginRole);
   const navigation = useRouter();
-
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(marketplaceLoginRole ? 2 : 1);
 
   return (
     <AuthLayout>
@@ -48,7 +49,14 @@ export default function AuthView() {
               Arecyl is your all-in-one platform for buying and selling
               recyclable materials across Nigeria&apos;s.{" "}
               <button
-                onClick={() => navigation.push("/signup")}
+                onClick={() => {
+                  const redirect = getMarketplaceRedirect(
+                    searchParams.get("redirect"),
+                  );
+                  navigation.push(
+                    redirect ? `/signup?redirect=${encodeURIComponent(redirect)}` : "/signup",
+                  );
+                }}
                 className=" text-[#14841E] hover:text-[#144E42] font-semibold underline cursor-pointer"
               >
                 Create an Account
@@ -113,5 +121,19 @@ export default function AuthView() {
         </div>
       </div>
     </AuthLayout>
+  );
+}
+
+export default function AuthView() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center">
+          <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-[#14841E]" />
+        </div>
+      }
+    >
+      <AuthViewContent />
+    </Suspense>
   );
 }

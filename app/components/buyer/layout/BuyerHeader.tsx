@@ -6,6 +6,20 @@ import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useCurrentUser } from "@/hooks/use-auth";
 import { logout } from "@/lib/auth";
+import NotificationBell from "@/app/components/shared/NotificationBell";
+
+function getNameInitials(name?: string, username?: string) {
+  const source = (name || username || "Guest User").trim();
+  if (!source) return "GU";
+
+  const words = source.split(/\s+/).filter(Boolean);
+  if (words.length >= 2) {
+    return `${words[0][0]?.toUpperCase() ?? ""}${words[1][0]?.toUpperCase() ?? ""}`;
+  }
+
+  const firstWord = words[0] || "GU";
+  return firstWord.slice(0, 2).toUpperCase();
+}
 
 export default function BuyerHeader() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -14,6 +28,20 @@ export default function BuyerHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const { data: userData } = useCurrentUser();
+
+  const userLocation = (() => {
+    const user = userData?.user;
+    if (!user) return "Your location";
+
+    const lga = user.lga?.trim();
+    const state = user.state?.trim();
+    const address = user.address?.trim();
+
+    if (lga && state) return `${lga}, ${state}`;
+    if (state) return state;
+    if (address) return address;
+    return "Your location";
+  })();
 
   const navItems = [
     {
@@ -37,8 +65,8 @@ export default function BuyerHeader() {
       ),
     },
     {
-      name: "Buyer's Marketplace",
-      path: "/buyers",
+      name: "Marketplace",
+      path: "/marketplace",
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -112,6 +140,26 @@ export default function BuyerHeader() {
             strokeLinecap="round"
             strokeLinejoin="round"
             d="M21 12a2.25 2.25 0 00-2.25-2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 9m18 0V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v3"
+          />
+        </svg>
+      ),
+    },
+    {
+      name: "Profile",
+      path: "/buyers/profile",
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 24 24"
+          strokeWidth={1.5}
+          stroke="currentColor"
+          className="w-5 h-5"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.25a7.5 7.5 0 0115 0"
           />
         </svg>
       ),
@@ -193,7 +241,11 @@ export default function BuyerHeader() {
             {/* Right Section - Location, Messages, User */}
             <div className="flex items-center gap-2 md:gap-4">
               {/* Location - Hidden on small screens */}
-              <button className="hidden lg:flex items-center gap-2 px-3 py-[18px] rounded-xl bg-[#FFFFFF] transition-colors">
+              <button
+                type="button"
+                className="hidden lg:flex items-center gap-2 pl-3 pr-4 py-[18px] rounded-xl bg-[#FFFFFF] transition-colors"
+                aria-label="Current location"
+              >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
@@ -205,8 +257,8 @@ export default function BuyerHeader() {
                   />
                   <circle cx="12" cy="9" r="2.5" fill="white" />
                 </svg>
-                <span className="text-sm font-parkinsans font-semibold text-[#282828]">
-                  Lagos, Ikeja
+                <span className="text-sm font-parkinsans font-semibold text-[#282828] max-w-[180px] truncate">
+                  {userLocation}
                 </span>
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -224,35 +276,18 @@ export default function BuyerHeader() {
                 </svg>
               </button>
 
-              {/* Messages */}
-              <button className="relative px-3 md:px-5 py-[18px] rounded-xl bg-[#FFFFFF] transition-colors flex gap-2 md:gap-4">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth={1.5}
-                  stroke="currentColor"
-                  className="w-5 h-5 md:w-6 md:h-6 text-[#144E42]"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"
-                  />
-                </svg>
-                <span className="text-[#144E42] text-sm md:text-base">6</span>
-              </button>
+              <NotificationBell role="buyer" />
 
               {/* User Profile */}
               {/* User Profile */}
               <div className="relative">
                 <button
                   onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-                  className="flex items-center px-3 md:px-5 py-[15px] rounded-xl bg-[#FFFFFF] transition-colors gap-2 md:gap-4 hover:shadow-md"
+                  className="flex items-center gap-2 rounded-xl bg-[#FFFFFF] py-[15px] pl-3 pr-4 transition-colors hover:shadow-md md:gap-4 md:px-5"
                 >
-                  <div className="w-7 h-7 md:w-9 md:h-9 rounded-full bg-[#144E42] flex items-center justify-center text-white font-bold text-xs md:text-sm">
+                  <div className="w-7 h-7 md:w-9 md:h-9 rounded-full bg-[#144E42] flex items-center justify-center text-white font-bold text-[10px] md:text-sm">
                     {userData?.user ? (
-                      (userData.user.username || userData.user.name || "U").substring(0, 2).toUpperCase()
+                      getNameInitials(userData.user.name, userData.user.username)
                     ) : (
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
@@ -300,6 +335,36 @@ export default function BuyerHeader() {
                         {userData?.user?.email || ""}
                       </p>
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsProfileMenuOpen(false);
+                        router.push("/buyers/profile");
+                      }}
+                      className="w-full text-left px-4 py-2 text-sm text-[#144E42] hover:bg-[#F1F8EB] flex items-center gap-2 transition-colors"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.25a7.5 7.5 0 0115 0" />
+                      </svg>
+                      <span className="font-medium">Profile</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsProfileMenuOpen(false);
+                        setIsSidebarOpen(false);
+                        localStorage.setItem("user_type", "seller");
+                        router.push("/sellers/dashboard");
+                      }}
+                      className="w-full text-left px-4 py-2 text-sm text-[#144E42] hover:bg-[#F1F8EB] flex items-center gap-2 transition-colors"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 7.5h11.25m0 0L15 3.75m3.75 3.75L15 11.25M16.5 16.5H5.25m0 0L9 12.75M5.25 16.5L9 20.25" />
+                      </svg>
+                      <span className="font-medium">Switch to Seller Account</span>
+                    </button>
 
                     <button
                       onClick={() => {

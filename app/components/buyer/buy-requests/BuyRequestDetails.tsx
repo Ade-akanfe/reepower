@@ -4,38 +4,72 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import EmptyInterestedSellers from "./EmptyInterestedSellers";
 import InterestedSellersList, { Seller } from "./InterestedSellersList";
 import AcceptOfferModal from "../shared/AcceptOfferModal";
 import SellerProfile from "../shared/SellerProfile";
 import { useBuyRequest } from "@/hooks/use-buyers";
+import { normalizeListingImageUrl } from "@/app/components/sellers/marketplace/listing-utils";
+import { offersApi } from "@/lib/api/offers-api";
+import OrdersPagination from "../orders/OrdersPagination";
 
 export default function BuyRequestDetails({ id = "12345" }: { id?: string }) {
     const router = useRouter();
     const { data: requestResponse, isLoading, error } = useBuyRequest(id);
     const request = requestResponse?.data;
+    const [offersPage, setOffersPage] = useState(1);
 
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isImagesModalOpen, setIsImagesModalOpen] = useState(false);
     const [selectedSeller, setSelectedSeller] = useState<Seller | null>(null);
     const [viewingProfileSeller, setViewingProfileSeller] = useState<Seller | null>(null);
+
+    const offersQuery = useQuery({
+        queryKey: ["buyerRequestOffers", id, offersPage],
+        queryFn: async () => {
+            const response = await offersApi.getOffers({
+                box: "received",
+                status: "pending",
+                listing_id: id,
+                page: offersPage,
+                limit: 10,
+            });
+            if (!response.success) {
+                throw new Error(response.message || "Unable to load interested sellers.");
+            }
+            return response;
+        },
+        enabled: Boolean(request),
+        retry: false,
+        placeholderData: (previousData) => previousData,
+    });
 
     // Map API data to component structure
     const requestData = useMemo(() => {
         if (!request) return null;
 
-        // Handle potentially different property names from API vs what context had
-        const r = request as any;
+        const images = (request.images ?? [])
+            .slice()
+            .sort((left, right) => left.sort_order - right.sort_order)
+            .map((image) => ({
+                ...image,
+                image_url: normalizeListingImageUrl(image.image_url),
+            }))
+            .filter((image) => image.image_url);
+        const primaryImage = images.find((image) => image.is_primary) ?? images[0];
 
         return {
-            id: r.request_id || r.id || id,
-            materialType: r.material_type || r.materialType,
-            quantity: `${r.qty_needed || r.quantity_needed || r.quantity || 0}kg`,
-            location: r.preferred_location || r.location,
-            priceRange: `₦${Number(r.min_price_per_kg || r.priceMin || 0).toLocaleString()} - ₦${Number(r.max_price_per_kg || r.priceMax || 0).toLocaleString()}`,
-            preferredQuantity: `${r.preferred_quantity || r.preferredQuantity || 0}kg`,
-            dateCreated: r.created_at ? new Date(r.created_at).toLocaleDateString() : (r.dateCreated || new Date().toLocaleDateString()),
-            note: r.description,
-            image: r.image || "/images/pet-bottles.jpg"
+            id: request.request_id || request.id || id,
+            materialType: request.material_type,
+            quantity: `${request.qty_needed}kg`,
+            location: request.preferred_location,
+            priceRange: `₦${Number(request.min_price_per_kg).toLocaleString()} - ₦${Number(request.max_price_per_kg).toLocaleString()}`,
+            preferredQuantity: `${request.preferred_quantity}kg`,
+            dateCreated: new Date(request.created_at).toLocaleDateString(),
+            note: request.description,
+            image: primaryImage?.image_url ?? null,
+            images,
         };
     }, [request, id]);
 
@@ -51,31 +85,24 @@ export default function BuyRequestDetails({ id = "12345" }: { id?: string }) {
         return <div className="p-8 text-center">Request not found or error loading data</div>;
     }
 
-    const dummySellers: Seller[] = [
-        {
-            id: 1,
-            name: "Global Recyclers Ltd",
-            location: "Ogun State",
-            description: "We have 200 tons available immediately.",
-            price: "₦380,000",
-            unitPrice: "per ton",
-            image: "/images/seller-image.png",
-            rating: 4.5
-        },
-        {
-            id: 2,
-            name: "Eco Plastics",
-            location: "Lagos",
-            description: "High quality clear film.",
-            price: "₦390,000",
-            unitPrice: "per ton",
-            image: "/images/buyer-image.png",
-            rating: 4.0
-        }
-    ];
-
-    const offersCount = dummySellers.length;
-    const hasOffers = offersCount > 0;
+    const offers = offersQuery.data?.data ?? [];
+    const sellers: Seller[] = offers.map((offer) => ({
+        id: offer.id,
+        name: offer.seller?.name || "Seller",
+        businessName: offer.seller?.business_name,
+        location: offer.seller?.location || "Location not provided",
+        description: offer.message || "",
+        price: offer.my_offer_price_display,
+        unitPrice: "kg",
+        image: normalizeListingImageUrl(offer.request.image || ""),
+        materialType: offer.request.material_type,
+        offerQuantity: offer.offer_quantity,
+        totalAmount: offer.total_amount_display,
+        totalAmountValue: Number(offer.total_amount),
+        actions: offer.actions ?? [],
+    }));
+    const offersCount = offersQuery.data?.pagination.total ?? 0;
+    const hasOffers = sellers.length > 0;
 
     const handleAcceptOffer = (seller: Seller) => {
         setSelectedSeller(seller);
@@ -163,13 +190,20 @@ export default function BuyRequestDetails({ id = "12345" }: { id?: string }) {
                             <div className="bg-white rounded-xl border border-gray-100 p-4 shadow-sm">
                                 {/* Image */}
                                 <div className="relative w-full h-48 rounded-lg overflow-hidden mb-4 bg-gray-100">
-                                    <Image
-                                        src={requestData.image}
-                                        alt={requestData.materialType}
-                                        fill
-                                        className="object-cover"
-                                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                                    />
+                                    {requestData.image ? (
+                                        <Image
+                                            src={requestData.image}
+                                            alt={requestData.materialType}
+                                            fill
+                                            unoptimized
+                                            className="object-cover"
+                                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                                        />
+                                    ) : (
+                                        <div className="flex h-full items-center justify-center text-sm text-gray-500">
+                                            No images uploaded
+                                        </div>
+                                    )}
                                 </div>
 
                                 {/* Info */}
@@ -218,8 +252,13 @@ export default function BuyRequestDetails({ id = "12345" }: { id?: string }) {
                                             <span className="text-gray-500 font-medium">
                                                 Uploaded Images
                                             </span>
-                                            <button className="text-gray-500 underline font-medium hover:text-[#144E42]">
-                                                View Images
+                                            <button
+                                                type="button"
+                                                onClick={() => setIsImagesModalOpen(true)}
+                                                disabled={requestData.images.length === 0}
+                                                className="text-gray-500 underline font-medium hover:text-[#144E42] disabled:cursor-not-allowed disabled:no-underline disabled:opacity-50"
+                                            >
+                                                View Images ({requestData.images.length})
                                             </button>
                                         </div>
                                         <div className="flex justify-between">
@@ -238,9 +277,6 @@ export default function BuyRequestDetails({ id = "12345" }: { id?: string }) {
                                         </div>
                                     </div>
 
-                                    <button className="w-full py-3 bg-[#B8EE7D] text-[#144E42] font-bold rounded-lg font-parkinsans hover:bg-[#a3d96b] transition-colors mt-2">
-                                        Re-Upload this Request
-                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -253,18 +289,46 @@ export default function BuyRequestDetails({ id = "12345" }: { id?: string }) {
                                         Interested Sellers
                                     </h2>
                                     <span className="text-sm text-gray-500">
-                                        ({offersCount} sellers' request)
+                                        ({offersCount} interested seller{offersCount === 1 ? "" : "s"})
                                     </span>
                                 </div>
 
-                                {hasOffers ? (
+                                {offersQuery.isLoading ? (
+                                    <div className="py-16 text-center text-sm text-gray-500" role="status">
+                                        Loading interested sellers...
+                                    </div>
+                                ) : offersQuery.error ? (
+                                    <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+                                        <p>{offersQuery.error instanceof Error ? offersQuery.error.message : "Unable to load interested sellers."}</p>
+                                        <button
+                                            type="button"
+                                            onClick={() => void offersQuery.refetch()}
+                                            className="mt-2 font-semibold underline"
+                                        >
+                                            Try again
+                                        </button>
+                                    </div>
+                                ) : hasOffers ? (
                                     <InterestedSellersList
-                                        sellers={dummySellers.slice(0, offersCount)}
+                                        sellers={sellers}
                                         onAcceptOffer={handleAcceptOffer}
                                         onViewProfile={handleViewProfile}
                                     />
                                 ) : (
                                     <EmptyInterestedSellers />
+                                )}
+                                {!offersQuery.error && offersQuery.data && (
+                                    <div className="mt-6 flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                                        <p className="text-sm text-gray-500">
+                                            Showing {sellers.length === 0 ? 0 : (offersPage - 1) * 10 + 1}
+                                            {" "}to {Math.min(offersPage * 10, offersCount)} of {offersCount} interested seller{offersCount === 1 ? "" : "s"}
+                                        </p>
+                                        <OrdersPagination
+                                            currentPage={offersPage}
+                                            totalPages={offersQuery.data.pagination.totalPages}
+                                            setCurrentPage={setOffersPage}
+                                        />
+                                    </div>
                                 )}
                             </div>
                         </div>
@@ -278,6 +342,53 @@ export default function BuyRequestDetails({ id = "12345" }: { id?: string }) {
                 onClose={handleCloseModal}
                 seller={selectedSeller}
             />
+
+            {isImagesModalOpen && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="buy-request-images-title"
+                    onClick={() => setIsImagesModalOpen(false)}
+                >
+                    <section
+                        className="modal-scrollbar max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white p-5 shadow-xl"
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        <div className="mb-5 flex items-center justify-between gap-4">
+                            <h2 id="buy-request-images-title" className="text-lg font-bold text-black">
+                                Uploaded Images
+                            </h2>
+                            <button
+                                type="button"
+                                onClick={() => setIsImagesModalOpen(false)}
+                                className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                            >
+                                Close
+                            </button>
+                        </div>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            {requestData.images.map((image, index) => (
+                                <div key={image.id} className="relative aspect-[4/3] overflow-hidden rounded-lg bg-gray-100">
+                                    <Image
+                                        src={image.image_url}
+                                        alt={`${requestData.materialType} image ${index + 1}`}
+                                        fill
+                                        unoptimized
+                                        className="object-cover"
+                                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                                    />
+                                    {image.is_primary && (
+                                        <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-1 text-xs font-medium text-[#144E42]">
+                                            Primary
+                                        </span>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+                </div>
+            )}
         </div>
     );
 }

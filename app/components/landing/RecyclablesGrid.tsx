@@ -79,7 +79,7 @@ export default function RecyclablesGrid({
           </p>
         </div>
         <Link
-          href={`/item/${item.id}`}
+          href="/marketplace"
           className="w-full px-4 py-2 rounded-lg bg-green-600 text-white font-parkinsans font-semibold hover:bg-green-700 transition-colors text-center inline-block"
         >
           Make an Offer
@@ -105,7 +105,7 @@ export default function RecyclablesGrid({
           </div>
           <div className="md:ml-8">
             <Link
-              href="/all"
+              href="/marketplace"
               className="px-8 py-4 rounded-lg border border-green-600 text-green-600 font-parkinsans font-semibold hover:bg-green-50 transition-colors inline-block"
             >
               {buttonText}

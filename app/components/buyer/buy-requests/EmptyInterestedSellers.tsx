@@ -19,9 +19,6 @@ export default function EmptyInterestedSellers() {
                     />
                 </svg>
             </div>
-            <div className="bg-[#144E42] text-white text-xs font-bold px-2 py-1 rounded mb-2">
-                150 x 150
-            </div>
             <h3 className="text-lg font-bold text-black mb-1 font-parkinsans">
                 Zero Interested Sellers
             </h3>

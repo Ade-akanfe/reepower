@@ -1,6 +1,9 @@
 import React from "react";
+import { useRouter } from "next/navigation";
 
 export default function SearchFilterBar() {
+    const router = useRouter();
+
     return (
         <div className=" mb-8">
             <div className="flex flex-col md:flex-row gap-4">
@@ -27,7 +30,11 @@ export default function SearchFilterBar() {
                             />
                         </svg>
                     </div>
-                    <button className="px-6 py-2.5 bg-[#B8EE7D] text-black rounded-lg font-parkinsans font-semibold hover:bg-[#a8de6d] transition-colors whitespace-nowrap flex items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={() => router.push("/sellers/inventory/create")}
+                        className="px-6 py-2.5 bg-[#B8EE7D] text-black rounded-lg font-parkinsans font-semibold hover:bg-[#a8de6d] transition-colors whitespace-nowrap flex items-center gap-2"
+                    >
                         Add to Product Inventory
                         <span className="text-lg">+</span>
                     </button>

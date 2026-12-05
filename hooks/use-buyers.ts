@@ -1,5 +1,5 @@
 import { useQuery, useMutation, UseQueryResult, UseMutationResult } from '@tanstack/react-query';
-import { buyersApi, BuyerDashboardResponse, CreateBuyRequestPayload, CreateBuyRequestResponse, BuyRequestsResponse, BuyRequestsParams } from '@/lib/api/buyers-api';
+import { buyersApi, BuyerDashboardResponse, BuyRequestDetailResponse, CreateBuyRequestPayload, CreateBuyRequestResponse, EditBuyRequestPayload, BuyRequestsResponse, BuyRequestsParams } from '@/lib/api/buyers-api';
 import { ApiError } from '@/lib/api-client';
 
 /**
@@ -26,9 +26,9 @@ export function useCreateBuyRequest(): UseMutationResult<CreateBuyRequestRespons
 /**
  * Hook for editing a buy request
  */
-export function useEditBuyRequest(): UseMutationResult<CreateBuyRequestResponse, ApiError, { id: string; payload: CreateBuyRequestPayload }> {
+export function useEditBuyRequest(): UseMutationResult<CreateBuyRequestResponse, ApiError, { id: string; payload: EditBuyRequestPayload }> {
     return useMutation({
-        mutationFn: ({ id, payload }: { id: string; payload: CreateBuyRequestPayload }) => buyersApi.editRequest(id, payload),
+        mutationFn: ({ id, payload }: { id: string; payload: EditBuyRequestPayload }) => buyersApi.editRequest(id, payload),
     });
 }
 
@@ -47,7 +47,7 @@ export function useBuyRequests(params?: BuyRequestsParams): UseQueryResult<BuyRe
 /**
  * Hook for fetching a single buy request
  */
-export function useBuyRequest(id: string | null): UseQueryResult<CreateBuyRequestResponse, ApiError> {
+export function useBuyRequest(id: string | null): UseQueryResult<BuyRequestDetailResponse, ApiError> {
     return useQuery({
         queryKey: ['buyRequest', id],
         queryFn: () => buyersApi.getRequest(id!),

@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 
 interface Order {
+    id?: string | number;
     requestId: string;
     buyerName: string;
     buyerAvatar?: string;
@@ -15,6 +16,13 @@ interface Order {
 
 interface RecentOrdersTableProps {
     orders: Order[];
+}
+
+function getOrderStatusClass(status: string): string {
+    const normalized = status.toLowerCase().replace(/[-\s]/g, "_");
+    return ["completed", "complete"].includes(normalized)
+        ? "bg-[#E8F5E9] text-[#2E7D32]"
+        : "bg-yellow-100 text-yellow-700";
 }
 
 export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
@@ -38,7 +46,7 @@ export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
                     <thead className="bg-gray-50">
                         <tr>
                             <th className="px-6 py-3 text-left text-sm font-semibold text-black font-parkinsans">
-                                Request ID
+                                Order Number
                             </th>
                             <th className="px-6 py-3 text-left text-sm font-semibold text-black font-parkinsans">
                                 Buyer Name
@@ -67,15 +75,21 @@ export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
-                        {orders.map((order, index) => (
-                            <tr key={index} className="hover:bg-gray-50 transition-colors">
+                        {orders.length === 0 ? (
+                            <tr>
+                                <td colSpan={9} className="px-6 py-6 text-center text-sm text-gray-500">
+                                    No recent orders yet
+                                </td>
+                            </tr>
+                        ) : orders.map((order, index) => (
+                            <tr key={order.id ?? index} className="hover:bg-gray-50 transition-colors">
                                 <td className="px-6 py-4 text-sm text-black font-parkinsans">
                                     {order.requestId}
                                 </td>
                                 <td className="px-6 py-4 text-sm">
                                     <div className="flex items-center gap-2">
                                         <div className="w-8 h-8 rounded-full bg-orange-200 flex items-center justify-center text-xs font-semibold text-orange-700">
-                                            {order.buyerName.charAt(0)}
+                                            {order.buyerName.charAt(0).toUpperCase()}
                                         </div>
                                         <span className="text-black font-parkinsans">{order.buyerName}</span>
                                     </div>
@@ -96,7 +110,7 @@ export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
                                     {order.dateCreated}
                                 </td>
                                 <td className="px-6 py-4 text-sm">
-                                    <span className="px-3 py-1 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-700">
+                                    <span className={`px-3 py-1 rounded-full text-xs font-semibold ${getOrderStatusClass(order.status)}`}>
                                         {order.status}
                                     </span>
                                 </td>

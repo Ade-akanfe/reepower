@@ -1,10 +1,21 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useWallet } from "@/app/context/WalletContext";
+import WalletDetailsModal from "@/app/components/buyer/wallet/WalletDetailsModal";
 
 export default function WalletCard() {
+    const { walletData } = useWallet();
     const [isBalanceVisible, setIsBalanceVisible] = useState(true);
+    const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
+
+    const balance = useMemo(() => new Intl.NumberFormat("en-NG", {
+        style: "currency",
+        currency: "NGN",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(walletData?.balance ?? 0), [walletData?.balance]);
 
     return (
         <div className="bg-gradient-to-r from-[#144E42] to-[#1a6350] rounded-2xl p-6 mb-8 text-white">
@@ -13,7 +24,7 @@ export default function WalletCard() {
                     <p className="text-sm opacity-90 mb-1">Wallet Balance</p>
                     <div className="flex items-center gap-2">
                         <p className="text-xl md:text-2xl lg:text-3xl font-bold font-parkinsans">
-                            {isBalanceVisible ? "NGN 100,000.00" : "*********"}
+                            {isBalanceVisible ? balance : "*********"}
                         </p>
                         <button
                             type="button"
@@ -47,6 +58,8 @@ export default function WalletCard() {
                 </div>
                 <div className="flex gap-3">
                     <button
+                        type="button"
+                        onClick={() => setIsDetailsModalOpen(true)}
                         className="w-1/2 lg:w-auto flex items-center justify-center px-5 py-2.5 bg-white/20 backdrop-blur-sm text-white rounded-lg font-parkinsans font-semibold hover:bg-white/30 transition-colors border border-white/30 whitespace-nowrap"
                     >
                         Wallet Details
@@ -59,6 +72,10 @@ export default function WalletCard() {
                     </Link>
                 </div>
             </div>
+            <WalletDetailsModal
+                isOpen={isDetailsModalOpen}
+                onClose={() => setIsDetailsModalOpen(false)}
+            />
         </div>
     );
 }
