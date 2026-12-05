@@ -1,0 +1,29 @@
+name: Test cPanel FTP credentials
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-connection:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create a temporary test file
+        run: |
+          mkdir -p ftp-test
+          printf "FTP connection test\n" > ftp-test/connection-check.txt
+
+      - name: Test FTPS login without uploading
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          local-dir: ftp-test/
+          server-dir: /
+          dry-run: true
+          log-level: minimal
