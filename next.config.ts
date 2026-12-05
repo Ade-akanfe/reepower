@@ -14,10 +14,9 @@ const nextConfig: NextConfig = {
       {
         protocol: "http",
         hostname: "sandboxapi.arecyl.com",
-      }
+      },
     ],
   },
-  output: "standalone",
 };
 
 export default nextConfig;

@@ -105,7 +105,7 @@ export default function TrackOrderDetails({ id }: TrackOrderDetailsProps) {
             ? order.quantity
             : `${order.quantity} kg`;
     const isBuyerMode = selectedUserType === "buyer"
-        || (selectedUserType === null && accountRole === "buyer");
+        || (selectedUserType !== "seller" && accountRole === "buyer");
     const normalizedStatus = order.status.toLowerCase().replace(/[-\s]/g, "_");
     const normalizedStatusLabel = order.statusLabel.toLowerCase().replace(/[-\s]/g, "_");
     const availableActions = order.actions.map((action) => action.toLowerCase().replace(/[-\s]/g, "_"));
@@ -130,6 +130,7 @@ export default function TrackOrderDetails({ id }: TrackOrderDetailsProps) {
         || availableActions.includes("confirm_receipt")
     );
     const canEditWaybill = isBuyerMode && !isCompletedOrCancelled;
+    const hasWaybillAddress = Boolean(order.waybill.deliveryAddress.trim());
     const canViewReceipt = isBuyerMode && isOrderCompleted;
     const hasValidPaymentAmount = order.totalAmountValue !== null
         && Number.isFinite(order.totalAmountValue)
@@ -399,7 +400,7 @@ export default function TrackOrderDetails({ id }: TrackOrderDetailsProps) {
                                         }}
                                         className="text-sm font-semibold text-[#144E42] underline hover:text-[#1a6350]"
                                     >
-                                        Edit address
+                                        {hasWaybillAddress ? "Edit Waybill" : "Add Waybill"}
                                     </button>
                                 )}
                             </div>

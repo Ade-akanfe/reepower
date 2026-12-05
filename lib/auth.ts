@@ -40,7 +40,10 @@ export function getUserData(): Record<string, unknown> | null {
 export function getUserType(): 'buyer' | 'seller' | null {
     if (typeof window === 'undefined') return null;
 
-    return localStorage.getItem('user_type') as 'buyer' | 'seller' | null;
+    const userType = localStorage.getItem('user_type');
+    if (userType === 'seller') return 'seller';
+    if (userType === 'buyer' || userType === 'individual') return 'buyer';
+    return null;
 }
 
 export function getAccountRole(): 'buyer' | 'seller' | null {
