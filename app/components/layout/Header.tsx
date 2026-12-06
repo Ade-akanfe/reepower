@@ -59,7 +59,7 @@ export default function Header({ bgClass = bgClassVal }: HeaderProps) {
               className={`text-sm xl:text-base font-parkinsans font-semibold hover:text-green-400 transition-colors ${bgClass === bgClassVal ? "text-white" : "text-[#144E42]"
                 }`}
             >
-              Home!!
+              Home
             </Link>
             <Link
               href="/about"
