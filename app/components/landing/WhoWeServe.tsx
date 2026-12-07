@@ -6,7 +6,7 @@ import SectionWrapper from "./SectionWrapper";
 
 export default function WhoWeServe() {
   return (
-    <section className="w-full bg-white py-16 sm:py-20 lg:py-24">
+    <section id="who-we-serve" className="w-full bg-white py-16 sm:py-20 lg:py-24">
       <SectionWrapper className="container mx-auto px-4 sm:px-6 lg:px-12 xl:px-16">
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-center lg:items-start md:justify-between mb-12">
@@ -150,7 +150,7 @@ export default function WhoWeServe() {
                 from verified buyers and get paid securely through escrow.
               </p>
               <Link
-                href="/marketplace"
+                href="/sellers/marketplace"
                 className="px-6 py-3 rounded-lg bg-green-600 text-white font-parkinsans font-semibold hover:bg-green-700 transition-colors inline-block"
               >
                 Explore Marketplace

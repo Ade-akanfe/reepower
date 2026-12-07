@@ -34,7 +34,7 @@ export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
                         Recent Orders
                     </h2>
                     <Link
-                        href="#"
+                        href="/sellers/orders"
                         className="text-sm text-[#144E42] font-semibold hover:underline"
                     >
                         See All
@@ -115,7 +115,7 @@ export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
                                     </span>
                                 </td>
                                 <td className="px-6 py-4 text-sm">
-                                    <button className="p-1.5 hover:bg-gray-100 rounded transition-colors">
+                                    <Link href={`/sellers/orders/${encodeURIComponent(order.requestId)}`} aria-label={`View order ${order.requestId}`} className="inline-flex rounded p-1.5 transition-colors hover:bg-gray-100">
                                         <svg
                                             xmlns="http://www.w3.org/2000/svg"
                                             fill="none"
@@ -130,7 +130,7 @@ export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
                                                 d="M12 6.75a.75.75 0 110-1.5.75.75 0 010 1.5zM12 12.75a.75.75 0 110-1.5.75.75 0 010 1.5zM12 18.75a.75.75 0 110-1.5.75.75 0 010 1.5z"
                                             />
                                         </svg>
-                                    </button>
+                                    </Link>
                                 </td>
                             </tr>
                         ))}

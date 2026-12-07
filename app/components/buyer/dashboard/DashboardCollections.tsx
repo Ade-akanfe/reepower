@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { DashboardRecord } from "@/lib/api/buyers-api";
 
 interface DashboardCollectionsProps {
@@ -17,8 +18,11 @@ export default function DashboardCollections({ materials, offers }: DashboardCol
     return (
         <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
             <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
-                <div className="border-b border-gray-200 p-6">
+                <div className="flex items-center justify-between border-b border-gray-200 p-6">
                     <h2 className="font-parkinsans text-lg font-bold text-black">Available Materials</h2>
+                    <Link href="/marketplace" className="text-sm font-semibold text-[#144E42] hover:underline">
+                        See All
+                    </Link>
                 </div>
                 {materials.length === 0 ? (
                     <p className="p-6 text-sm text-gray-500">No available materials right now.</p>
@@ -40,8 +44,11 @@ export default function DashboardCollections({ materials, offers }: DashboardCol
             </section>
 
             <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
-                <div className="border-b border-gray-200 p-6">
+                <div className="flex items-center justify-between border-b border-gray-200 p-6">
                     <h2 className="font-parkinsans text-lg font-bold text-black">Recent Offers</h2>
+                    <Link href="/buyers/buy-requests" className="text-sm font-semibold text-[#144E42] hover:underline">
+                        See All
+                    </Link>
                 </div>
                 {offers.length === 0 ? (
                     <p className="p-6 text-sm text-gray-500">No recent offers yet.</p>

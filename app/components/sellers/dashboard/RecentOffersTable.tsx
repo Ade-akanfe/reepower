@@ -24,7 +24,7 @@ export default function RecentOffersTable({ offers }: RecentOffersTableProps) {
                         Recent Offers
                     </h2>
                     <Link
-                        href="#"
+                        href="/sellers/offers"
                         className="text-sm text-[#144E42] font-semibold hover:underline"
                     >
                         See All
@@ -89,25 +89,9 @@ export default function RecentOffersTable({ offers }: RecentOffersTableProps) {
                                 </td>
                                 <td className="px-6 py-4 text-sm">
                                     <div className="flex items-center gap-2">
-                                        <button className="px-3 py-1.5 bg-[#144E42] text-white rounded-lg font-parkinsans font-semibold hover:bg-[#1a6350] transition-colors text-xs">
+                                        <Link href={offer.id === undefined ? "/sellers/offers" : `/sellers/offers/${encodeURIComponent(String(offer.id))}?edit=1`} className="px-3 py-1.5 bg-[#144E42] text-white rounded-lg font-parkinsans font-semibold hover:bg-[#1a6350] transition-colors text-xs">
                                             Edit
-                                        </button>
-                                        <button className="p-1.5 hover:bg-gray-100 rounded transition-colors">
-                                            <svg
-                                                xmlns="http://www.w3.org/2000/svg"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                strokeWidth={1.5}
-                                                stroke="currentColor"
-                                                className="w-5 h-5 text-gray-600"
-                                            >
-                                                <path
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                    d="M12 6.75a.75.75 0 110-1.5.75.75 0 010 1.5zM12 12.75a.75.75 0 110-1.5.75.75 0 010 1.5zM12 18.75a.75.75 0 110-1.5.75.75 0 010 1.5z"
-                                                />
-                                            </svg>
-                                        </button>
+                                        </Link>
                                     </div>
                                 </td>
                             </tr>

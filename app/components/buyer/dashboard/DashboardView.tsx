@@ -111,7 +111,7 @@ function normalizeOrder(value: unknown, index: number): RecentOrder {
         ? stringValue(firstValue(seller, "name", "business_name"), "—")
         : stringValue(seller, "—");
     return {
-        id: stringValue(firstValue(order, "id", "order_id", "request_id"), String(index + 1)),
+        id: stringValue(firstValue(order, "order_number", "order_code", "id", "order_id", "request_id"), String(index + 1)),
         seller_name: sellerName,
         material: stringValue(firstValue(order, "material", "material_type", "commodity_type"), "—"),
         final_price: stringValue(firstValue(order, "final_price", "finalPrice", "amount"), "—"),

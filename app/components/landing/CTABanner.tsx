@@ -20,7 +20,7 @@ export default function CTABanner() {
               Create an Account
             </Link>
             <Link
-              href="/learn-more"
+              href="/#who-we-serve"
               className="px-8 py-4 rounded-lg border-2 border-white text-white font-parkinsans font-semibold hover:bg-white/10 transition-colors inline-block"
             >
               Learn More

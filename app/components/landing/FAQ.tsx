@@ -50,7 +50,7 @@ export default function FAQ() {
   };
 
   return (
-    <section className="w-full bg-white py-16 sm:py-20 lg:py-24">
+    <section id="faqs" className="w-full bg-white py-16 sm:py-20 lg:py-24">
       <SectionWrapper className="container mx-auto px-4 sm:px-6 lg:px-12 xl:px-16">
         {/* Title */}
         <div className="text-center mb-12">

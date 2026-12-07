@@ -62,7 +62,7 @@ export default function Header({ bgClass = bgClassVal }: HeaderProps) {
               Home
             </Link>
             <Link
-              href="/about"
+              href="/#who-we-serve"
               className={`text-sm xl:text-base font-parkinsans font-semibold hover:text-green-400 transition-colors ${bgClass === bgClassVal ? "text-white" : "text-[#144E42]"
                 }`}
             >
@@ -76,7 +76,7 @@ export default function Header({ bgClass = bgClassVal }: HeaderProps) {
               Marketplace
             </Link>
             <Link
-              href="/faqs"
+              href="/#faqs"
               className={`text-sm xl:text-base font-parkinsans font-semibold hover:text-green-400 transition-colors ${bgClass === bgClassVal ? "text-white" : "text-[#144E42]"
                 }`}
             >
@@ -89,7 +89,7 @@ export default function Header({ bgClass = bgClassVal }: HeaderProps) {
             {userData?.user ? (
               <>
                 <Link
-                  href="/buyers/dashboard"
+                  href={userData.user.user_type === "seller" ? "/sellers/dashboard" : "/buyers/dashboard"}
                   className={`px-6 py-4 rounded-lg bg-inherit text-sm xl:text-base font-parkinsans font-semibold border transition-colors ${bgClass === bgClassVal
                     ? "text-[#A8E959] border-[#A8E959]"
                     : "text-[#144E42] border-[#144E42]"
@@ -216,7 +216,7 @@ export default function Header({ bgClass = bgClassVal }: HeaderProps) {
               Home
             </Link>
             <Link
-              href="/about"
+              href="/#who-we-serve"
               onClick={closeMenu}
               className="text-white text-lg font-parkinsans font-semibold hover:text-green-400 transition-colors"
             >
@@ -230,7 +230,7 @@ export default function Header({ bgClass = bgClassVal }: HeaderProps) {
               Marketplace
             </Link>
             <Link
-              href="/faqs"
+              href="/#faqs"
               onClick={closeMenu}
               className="text-white text-lg font-parkinsans font-semibold hover:text-green-400 transition-colors"
             >
@@ -243,7 +243,7 @@ export default function Header({ bgClass = bgClassVal }: HeaderProps) {
             {userData?.user ? (
               <>
                 <Link
-                  href="/buyers/dashboard"
+                  href={userData.user.user_type === "seller" ? "/sellers/dashboard" : "/buyers/dashboard"}
                   onClick={closeMenu}
                   className="px-6 py-3 rounded-lg border-[#A8E959] bg-inherit text-center font-parkinsans font-semibold text-[#A8E959] border transition-colors"
                 >

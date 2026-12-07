@@ -52,13 +52,13 @@ export default function Hero() {
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row gap-4">
             <Link
-              href="/buy"
+              href="/marketplace"
               className="px-8 py-4 font-parkinsans  rounded-lg bg-white text-[#144E42] transition-colors text-center font-semibold"
             >
               Buy Plastic Waste
             </Link>
             <Link
-              href="/sell"
+              href="/sellers/inventory/create"
               className="px-8 py-4 font-parkinsans rounded-lg bg-transparent text-white border-2 border-gray-300  transition-colors text-center font-semibold"
             >
               Sell Plastic Waste

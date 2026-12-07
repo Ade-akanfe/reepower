@@ -18,7 +18,7 @@ export default function EarningsChart({ data }: EarningsChartProps) {
                 <h2 className="text-lg font-bold text-black font-parkinsans">
                     Earnings Tracker
                 </h2>
-                <Link href="#" className="text-sm text-[#144E42] font-semibold hover:underline">
+                <Link href="/sellers/wallet" className="text-sm text-[#144E42] font-semibold hover:underline">
                     See All
                 </Link>
             </div>

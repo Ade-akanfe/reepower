@@ -18,7 +18,7 @@ export default function WeeklySalesTrend({ data }: WeeklySalesTrendProps) {
                 <h2 className="text-lg font-bold text-black font-parkinsans">
                     Weekly Sales Trend
                 </h2>
-                <Link href="#" className="text-sm text-[#144E42] font-semibold hover:underline">
+                <Link href="/sellers/orders" className="text-sm text-[#144E42] font-semibold hover:underline">
                     See All
                 </Link>
             </div>

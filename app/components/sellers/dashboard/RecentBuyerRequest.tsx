@@ -24,7 +24,7 @@ export default function RecentBuyerRequest({ requests }: RecentBuyerRequestProps
                         Recent Buyer Request
                     </h2>
                     <Link
-                        href="#"
+                        href="/marketplace"
                         className="text-sm text-[#144E42] font-semibold hover:underline"
                     >
                         See All
@@ -71,9 +71,9 @@ export default function RecentBuyerRequest({ requests }: RecentBuyerRequestProps
                                             <span className="mb-2 block break-words text-lg font-bold text-[#144E42] font-parkinsans">
                                                 {request.pricePerKg}
                                             </span>
-                                            <button className="w-full rounded-lg bg-[#144E42] px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#1a6350] font-parkinsans">
+                                            <Link href={`/marketplace?continue=offer&listing=${encodeURIComponent(request.id)}`} className="block w-full rounded-lg bg-[#144E42] px-3 py-2 text-center text-sm font-semibold text-white transition-colors hover:bg-[#1a6350] font-parkinsans">
                                                 Make an Offer
-                                            </button>
+                                            </Link>
                                         </div>
                                     </div>
                                 </div>

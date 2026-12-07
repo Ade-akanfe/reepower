@@ -7,10 +7,11 @@ import SectionWrapper from "./SectionWrapper";
 interface RecyclableItem {
   id: number;
   image: string;
-  icon: string;
   type: string;
   weight: string;
   price: string;
+  href: string;
+  actionLabel: string;
 }
 
 interface RecyclablesGridProps {
@@ -19,7 +20,8 @@ interface RecyclablesGridProps {
   description: string;
   items: RecyclableItem[];
   buttonText?: string;
-  gridColumns?: number;
+  statusMessage?: string;
+  statusIsError?: boolean;
 }
 
 export default function RecyclablesGrid({
@@ -27,27 +29,26 @@ export default function RecyclablesGrid({
   titleHighlight,
   description,
   items,
-  gridColumns,
   buttonText = "See All",
+  statusMessage = "No active listings in this category right now.",
+  statusIsError = false,
 }: RecyclablesGridProps) {
-  const itemCount = items.length;
-  const isMultipleOf4 = itemCount % 4 === 0;
-  const isGreaterThan4 = itemCount > 4;
-  const isLessThan4 = itemCount < 4;
-
-  // Split items if greater than 4
-  const firstFourItems = isGreaterThan4 ? items.slice(0, 4) : [];
-  const remainingItems = isGreaterThan4 ? items.slice(4) : [];
-
   const renderItemContent = (item: typeof items[0]) => (
     <>
       <div className="relative w-full h-[200px]">
-        <Image
-          src={item.image}
-          alt={item.type}
-          fill
-          className="object-cover"
-        />
+        {item.image ? (
+          <Image
+            src={item.image}
+            alt={item.type}
+            fill
+            unoptimized
+            className="object-cover"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-sm text-gray-500">
+            No image available
+          </div>
+        )}
       </div>
       <div className="p-4">
         <div className="flex items-center gap-2 mb-3">
@@ -79,10 +80,10 @@ export default function RecyclablesGrid({
           </p>
         </div>
         <Link
-          href="/marketplace"
+          href={item.href}
           className="w-full px-4 py-2 rounded-lg bg-green-600 text-white font-parkinsans font-semibold hover:bg-green-700 transition-colors text-center inline-block"
         >
-          Make an Offer
+          {item.actionLabel}
         </Link>
       </div>
     </>
@@ -114,51 +115,16 @@ export default function RecyclablesGrid({
         </div>
 
         {/* Items Grid */}
-        {isMultipleOf4 ? (
-          // Multiple of 4: Full width, start from left
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {items.map((item) => (
-              <div
-                key={item.id}
-                className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow"
-              >
-                {renderItemContent(item)}
-              </div>
-            ))}
-          </div>
-        ) : isGreaterThan4 ? (
-          // Greater than 4: First 4 from left, remaining centered
-          <div className="w-full">
-            {/* First 4 items - left aligned */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              {firstFourItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow"
-                >
-                  {renderItemContent(item)}
-                </div>
-              ))}
-            </div>
-            {/* Remaining items - centered */}
-            <div className="flex flex-wrap justify-center gap-6">
-              {remainingItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] max-w-xs"
-                >
-                  {renderItemContent(item)}
-                </div>
-              ))}
-            </div>
-          </div>
+        {!items.length ? (
+          <p role={statusIsError ? "alert" : "status"} className={`rounded-lg border p-5 text-sm ${statusIsError ? "border-red-200 bg-red-50 text-red-700" : "border-gray-200 bg-gray-50 text-gray-600"}`}>
+            {statusMessage}
+          </p>
         ) : (
-          // Less than 4: All centered
-          <div className="flex flex-wrap justify-center gap-6">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {items.map((item) => (
               <div
                 key={item.id}
-                className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] max-w-xs"
+                className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-shadow hover:shadow-md"
               >
                 {renderItemContent(item)}
               </div>

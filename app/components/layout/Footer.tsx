@@ -61,7 +61,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/dashboard"
+                  href="/buyers/dashboard"
                   className="text-white hover:text-green-300 transition-colors font-parkinsans"
                 >
                   My Dashboard
@@ -69,7 +69,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/buy-requests"
+                  href="/buyers/buy-requests"
                   className="text-white hover:text-green-300 transition-colors font-parkinsans"
                 >
                   Buy Requests
@@ -77,7 +77,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/seller-listings"
+                  href="/sellers/inventory"
                   className="text-white hover:text-green-300 transition-colors font-parkinsans"
                 >
                   Seller Listings
@@ -94,7 +94,7 @@ export default function Footer() {
             <ul className="space-y-2">
               <li>
                 <Link
-                  href="/about"
+                  href="/#who-we-serve"
                   className="text-white hover:text-green-300 transition-colors font-parkinsans"
                 >
                   About Us
