@@ -155,7 +155,7 @@ export default function Footer() {
 
         {/* Social Media Icons */}
         <div className="flex justify-between border-t border-green-700 flex-wrap mt-8 items-center py-5">
-          <p className="text-white text-sm font-parkinsans">© Arecyl 2025</p>
+          <p className="text-white text-sm font-parkinsans">© Arecyl {new Date().getFullYear()}</p>
           <div className="flex flex-wrap justify-center md:justify-end gap-4">
             <a
               href="https://facebook.com"
